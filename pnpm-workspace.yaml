@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Only install versions that have been public for at least a week (in minutes),
+# so a compromised release has time to be caught and pulled.
+minimumReleaseAge: 10080
