@@ -1,0 +1,223 @@
+{
+  "format": "gamedev-project",
+  "formatVersion": 0,
+  "minReaderVersion": 0,
+  "name": "Example shooter",
+  "displayUnits": {
+    "distance": "m",
+    "time": "ms",
+    "fireRate": "rpm"
+  },
+  "items": [
+    {
+      "id": "carbine",
+      "name": "Carbine",
+      "weapon": {
+        "archetype": "Assault rifle",
+        "damage": 34,
+        "fireRateRpm": 700,
+        "magazineSize": 30,
+        "reloadSeconds": 2.4,
+        "penetration": 35,
+        "falloff": {
+          "interpolation": "linear",
+          "points": [
+            {
+              "x": 0,
+              "y": 1
+            },
+            {
+              "x": 30,
+              "y": 1
+            },
+            {
+              "x": 80,
+              "y": 0.7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "compact-smg",
+      "name": "Compact SMG",
+      "weapon": {
+        "archetype": "SMG",
+        "damage": 27,
+        "fireRateRpm": 950,
+        "magazineSize": 32,
+        "reloadSeconds": 2,
+        "penetration": 26,
+        "falloff": {
+          "interpolation": "linear",
+          "points": [
+            {
+              "x": 0,
+              "y": 1
+            },
+            {
+              "x": 15,
+              "y": 1
+            },
+            {
+              "x": 60,
+              "y": 0.55
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "marksman",
+      "name": "Marksman Rifle",
+      "weapon": {
+        "archetype": "DMR",
+        "damage": 62,
+        "fireRateRpm": 190,
+        "magazineSize": 12,
+        "reloadSeconds": 2.8,
+        "penetration": 52,
+        "falloff": {
+          "interpolation": "linear",
+          "points": [
+            {
+              "x": 0,
+              "y": 1
+            },
+            {
+              "x": 60,
+              "y": 1
+            },
+            {
+              "x": 100,
+              "y": 0.9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pump-shotgun",
+      "name": "Pump Shotgun",
+      "weapon": {
+        "archetype": "Shotgun",
+        "damage": 14,
+        "projectilesPerShot": 8,
+        "fireRateRpm": 70,
+        "magazineSize": 6,
+        "reloadSeconds": 3.5,
+        "penetration": 10,
+        "falloff": {
+          "interpolation": "linear",
+          "points": [
+            {
+              "x": 0,
+              "y": 1
+            },
+            {
+              "x": 8,
+              "y": 1
+            },
+            {
+              "x": 25,
+              "y": 0.3
+            }
+          ]
+        },
+        "bodyPartOverrides": [
+          {
+            "bodyPartId": "head",
+            "multiplier": 1.25
+          }
+        ]
+      }
+    },
+    {
+      "id": "light-mg",
+      "name": "Light MG",
+      "weapon": {
+        "archetype": "Machine gun",
+        "damage": 38,
+        "fireRateRpm": 600,
+        "magazineSize": 75,
+        "reloadSeconds": 5.2,
+        "penetration": 40,
+        "falloff": {
+          "interpolation": "linear",
+          "points": [
+            {
+              "x": 0,
+              "y": 1
+            },
+            {
+              "x": 40,
+              "y": 1
+            },
+            {
+              "x": 90,
+              "y": 0.75
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "medkit",
+      "name": "Medkit",
+      "tags": ["medical"]
+    }
+  ],
+  "damageModel": {
+    "targetHealth": 100,
+    "bodyParts": [
+      {
+        "id": "head",
+        "name": "Head",
+        "multiplier": 2
+      },
+      {
+        "id": "torso",
+        "name": "Torso",
+        "multiplier": 1
+      },
+      {
+        "id": "limbs",
+        "name": "Limbs",
+        "multiplier": 0.8
+      }
+    ],
+    "armourClasses": [
+      {
+        "id": "light",
+        "name": "Light",
+        "rating": 20,
+        "damageReduction": 0.3,
+        "protects": ["torso"]
+      },
+      {
+        "id": "heavy",
+        "name": "Heavy",
+        "rating": 40,
+        "damageReduction": 0.6,
+        "protects": ["head", "torso"]
+      }
+    ],
+    "penetrationCurve": {
+      "interpolation": "linear",
+      "points": [
+        {
+          "x": -20,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0.5
+        },
+        {
+          "x": 20,
+          "y": 1
+        }
+      ]
+    }
+  }
+}
