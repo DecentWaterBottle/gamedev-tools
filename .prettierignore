@@ -3,3 +3,4 @@ dist/
 coverage/
 docs/private/
 CLAUDE.md
+packages/format/schema/

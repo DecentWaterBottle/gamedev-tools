@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "gamedev-project"
+    },
+    "formatVersion": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "minReaderVersion": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string"
+    },
+    "displayUnits": {
+      "type": "object",
+      "properties": {
+        "distance": {
+          "type": "string",
+          "enum": [
+            "m",
+            "cm",
+            "ft",
+            "yd"
+          ]
+        },
+        "time": {
+          "type": "string",
+          "enum": [
+            "s",
+            "ms"
+          ]
+        },
+        "fireRate": {
+          "type": "string",
+          "enum": [
+            "rpm",
+            "rps"
+          ]
+        }
+      },
+      "required": [
+        "distance",
+        "time",
+        "fireRate"
+      ],
+      "additionalProperties": {}
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "weapon": {
+            "type": "object",
+            "properties": {
+              "archetype": {
+                "type": "string",
+                "minLength": 1
+              },
+              "damage": {
+                "type": "number",
+                "minimum": 0
+              },
+              "projectilesPerShot": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "fireRateRpm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "magazineSize": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reloadSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "penetration": {
+                "type": "number",
+                "minimum": 0
+              },
+              "falloff": {
+                "type": "object",
+                "properties": {
+                  "interpolation": {
+                    "type": "string",
+                    "enum": [
+                      "linear",
+                      "step"
+                    ]
+                  },
+                  "points": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "y": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  }
+                },
+                "required": [
+                  "interpolation",
+                  "points"
+                ],
+                "additionalProperties": {}
+              },
+              "bodyPartOverrides": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "bodyPartId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                    },
+                    "multiplier": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "bodyPartId",
+                    "multiplier"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "damage",
+              "fireRateRpm",
+              "magazineSize",
+              "reloadSeconds",
+              "penetration",
+              "falloff"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "damageModel": {
+      "type": "object",
+      "properties": {
+        "targetHealth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bodyParts": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "multiplier": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "multiplier"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "armourClasses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "rating": {
+                "type": "number",
+                "minimum": 0
+              },
+              "damageReduction": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "protects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "rating",
+              "damageReduction",
+              "protects"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "penetrationCurve": {
+          "type": "object",
+          "properties": {
+            "interpolation": {
+              "type": "string",
+              "enum": [
+                "linear",
+                "step"
+              ]
+            },
+            "points": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": {}
+              }
+            }
+          },
+          "required": [
+            "interpolation",
+            "points"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "targetHealth",
+        "bodyParts",
+        "armourClasses",
+        "penetrationCurve"
+      ],
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "format",
+    "formatVersion",
+    "minReaderVersion",
+    "name",
+    "items"
+  ],
+  "additionalProperties": {}
+}

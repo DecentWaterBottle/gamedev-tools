@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import example from '../examples/example-shooter.json';
+import {
+  checkProject,
+  createProject,
+  FORMAT_VERSION,
+  loadProject,
+  MIN_READER_VERSION,
+  parseProject,
+  projectJsonSchema,
+  type Project,
+} from './index.ts';
+import { migrate, migrations, type Migration } from './version.ts';
+
+type Example = typeof example;
+
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+/** The example project with changes made to a copy. */
+function edited(change: (file: Example & Record<string, unknown>) => void): unknown {
+  const file = copy(example);
+  change(file);
+  return file;
+}
+
+function load(raw: unknown): Project {
+  const result = loadProject(raw);
+  if (!result.ok) throw new Error(`${result.message} ${JSON.stringify(result.issues)}`);
+  return result.project;
+}
+
+function first<T>(list: readonly T[]): T {
+  const [value] = list;
+  if (value === undefined) throw new Error('Expected at least one entry');
+  return value;
+}
+
+function weaponOf(file: Example) {
+  const { weapon } = first(file.items);
+  if (!weapon) throw new Error('Expected a weapon');
+  return weapon;
+}
+
+describe('loading', () => {
+  it('returns the example unchanged', () => {
+    const result = parseProject(JSON.stringify(example));
+    expect(result).toEqual({ ok: true, project: example });
+  });
+
+  it('keeps fields it does not know, at every level', () => {
+    const file = edited((f) => {
+      f.lootTables = [{ id: 'crate', entries: [] }];
+      Object.assign(first(f.items), { icon: 'carbine.png' });
+      Object.assign(weaponOf(f), { recoil: 3 });
+      Object.assign(first(weaponOf(f).falloff.points), { note: 'x' });
+      Object.assign(first(f.damageModel.armourClasses), { durability: 50 });
+    });
+    expect(load(file)).toEqual(file);
+  });
+
+  it('opens a new project', () => {
+    const project = createProject('My game');
+    expect(load(project)).toEqual(project);
+    expect(checkProject(project)).toEqual([]);
+  });
+
+  it.each([
+    ['text that is not JSON', '{ oops', 'not-json'],
+    ['another JSON file', '{"name":"package"}', 'not-a-project'],
+    ['null', 'null', 'not-a-project'],
+    ['a list', '[]', 'not-a-project'],
+  ])('rejects %s', (_, text, reason) => {
+    expect(parseProject(text)).toMatchObject({ ok: false, reason });
+  });
+
+  it('says where an invalid value is', () => {
+    const result = loadProject(edited((f) => (weaponOf(f).fireRateRpm = 0)));
+    expect(result).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+      issues: [{ path: ['items', 0, 'weapon', 'fireRateRpm'] }],
+    });
+  });
+
+  it.each<[string, (file: Example) => void]>([
+    ['curve points out of order', (f) => weaponOf(f).falloff.points.reverse()],
+    [
+      'two curve points at the same x',
+      (f) =>
+        (weaponOf(f).falloff.points = [
+          { x: 5, y: 1 },
+          { x: 5, y: 0 },
+        ]),
+    ],
+    ['an empty curve', (f) => (weaponOf(f).falloff.points = [])],
+    ['a negative range', (f) => (first(weaponOf(f).falloff.points).x = -1)],
+    ['penetration over 100%', (f) => (f.damageModel.penetrationCurve.points = [{ x: 0, y: 1.1 }])],
+    ['reduction over 100%', (f) => (first(f.damageModel.armourClasses).damageReduction = 1.5)],
+    ['no health', (f) => (f.damageModel.targetHealth = 0)],
+    ['no body parts', (f) => (f.damageModel.bodyParts = [])],
+    ['half a round in the magazine', (f) => (weaponOf(f).magazineSize = 2.5)],
+    ['an empty name', (f) => (first(f.items).name = '')],
+    ['an ID with spaces', (f) => (first(f.items).id = 'my gun')],
+    ['a negative multiplier', (f) => (first(f.damageModel.bodyParts).multiplier = -1)],
+  ])('rejects %s', (_, change) => {
+    expect(loadProject(edited(change))).toMatchObject({ ok: false, reason: 'invalid' });
+  });
+
+  it('accepts a negative penetration margin', () => {
+    expect(load(example).damageModel?.penetrationCurve.points[0]?.x).toBe(-20);
+  });
+});
+
+describe('versions', () => {
+  it('opens a newer file that allows it, and keeps its version numbers', () => {
+    const file = edited((f) => {
+      f.formatVersion = FORMAT_VERSION + 3;
+      f.recipes = [];
+    });
+    expect(loadProject(file)).toEqual({ ok: true, project: file });
+  });
+
+  it('refuses a newer file that needs a newer tool', () => {
+    const file = edited((f) => {
+      f.formatVersion = FORMAT_VERSION + 3;
+      f.minReaderVersion = FORMAT_VERSION + 1;
+    });
+    expect(loadProject(file)).toMatchObject({ ok: false, reason: 'too-new' });
+  });
+
+  it('has a migration for every past version', () => {
+    expect(migrations).toHaveLength(FORMAT_VERSION);
+    expect(MIN_READER_VERSION).toBeLessThanOrEqual(FORMAT_VERSION);
+  });
+
+  describe('migrate', () => {
+    const steps: Migration[] = [
+      (file) => ({ ...file, log: ['0 to 1'] }),
+      (file) => ({ ...file, log: [...(file.log as string[]), '1 to 2'] }),
+    ];
+
+    it('runs every step in order and updates the version numbers', () => {
+      const file = { formatVersion: 0, minReaderVersion: 0 };
+      expect(migrate(file, 0, steps, 1)).toEqual({
+        formatVersion: 2,
+        minReaderVersion: 1,
+        log: ['0 to 1', '1 to 2'],
+      });
+      expect(file).toEqual({ formatVersion: 0, minReaderVersion: 0 });
+    });
+
+    it('starts from the version of the file', () => {
+      const file = { formatVersion: 1, minReaderVersion: 1, log: [] };
+      expect(migrate(file, 1, steps, 1)).toMatchObject({ formatVersion: 2, log: ['1 to 2'] });
+    });
+
+    it('leaves current and newer files alone', () => {
+      const file = { formatVersion: 5, minReaderVersion: 0 };
+      expect(migrate(file, 5, steps, 1)).toBe(file);
+    });
+  });
+});
+
+describe('checkProject', () => {
+  const check = (change: (file: Example & Record<string, unknown>) => void) =>
+    checkProject(load(edited(change))).map(({ code, path }) => [code, path.join('.')]);
+
+  it('finds nothing wrong with the example', () => {
+    expect(checkProject(load(example))).toEqual([]);
+  });
+
+  it('finds repeated IDs', () => {
+    expect(
+      check((f) => {
+        f.items.push(copy(first(f.items)));
+        f.damageModel.bodyParts.push(copy(first(f.damageModel.bodyParts)));
+        f.damageModel.armourClasses.push(copy(first(f.damageModel.armourClasses)));
+      }),
+    ).toEqual([
+      ['duplicate-id', 'items.6.id'],
+      ['duplicate-id', 'damageModel.bodyParts.3.id'],
+      ['duplicate-id', 'damageModel.armourClasses.2.id'],
+    ]);
+  });
+
+  it('allows the same ID for different kinds of thing', () => {
+    expect(check((f) => (first(f.items).id = 'head'))).toEqual([]);
+  });
+
+  it('finds references to body parts that do not exist', () => {
+    expect(
+      check((f) => {
+        first(f.damageModel.armourClasses).protects = ['torso', 'tail'];
+        weaponOf(f).bodyPartOverrides = [{ bodyPartId: 'wing', multiplier: 1 }];
+      }),
+    ).toEqual([
+      ['missing-reference', 'damageModel.armourClasses.0.protects.1'],
+      ['missing-reference', 'items.0.weapon.bodyPartOverrides.0.bodyPartId'],
+    ]);
+  });
+
+  it('finds a body part listed twice', () => {
+    expect(
+      check((f) => (first(f.damageModel.armourClasses).protects = ['torso', 'torso'])),
+    ).toEqual([['duplicate-id', 'damageModel.armourClasses.0.protects.1']]);
+  });
+
+  it('warns about likely typos', () => {
+    expect(
+      check((f) => {
+        f.itmes = [];
+        Object.assign(weaponOf(f), { fireRate: 700 });
+        Object.assign(first(weaponOf(f).falloff.points), { z: 1 });
+      }).sort(),
+    ).toEqual([
+      ['unknown-field', 'items.0.weapon.falloff.points.0.z'],
+      ['unknown-field', 'items.0.weapon.fireRate'],
+      ['unknown-field', 'itmes'],
+    ]);
+  });
+
+  it('does not warn about unknown fields in newer files', () => {
+    expect(
+      check((f) => {
+        f.formatVersion = FORMAT_VERSION + 1;
+        f.recipes = [];
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe('JSON Schema', () => {
+  // Run `pnpm test -u` after changing the schema.
+  it('matches the published file', async () => {
+    const schema = JSON.stringify(projectJsonSchema(), null, 2) + '\n';
+    await expect(schema).toMatchFileSnapshot('../schema/project.schema.json');
+  });
+
+  it('allows fields it does not know', () => {
+    expect(projectJsonSchema().additionalProperties).not.toBe(false);
+  });
+});
