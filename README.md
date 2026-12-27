@@ -21,8 +21,6 @@ pnpm run format  # fix formatting
 | `packages/` | Code shared between tools: data format, UI, platform code |
 | `apps/`     | One folder per tool, plus the landing page                |
 
-`apps/` is added with the first tool.
-
 ## Licence
 
 [MIT](LICENSE)
