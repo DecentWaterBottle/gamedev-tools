@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', 'docs/private/']),
+  globalIgnores(['**/dist/', '**/dist-artifact/', '**/coverage/', 'docs/private/']),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {
@@ -17,5 +17,15 @@ export default defineConfig(
     },
   },
   { files: ['**/*.tsx', '**/*.ts'], extends: [reactHooks.configs.flat.recommended] },
+  {
+    // Allows `const { unwanted: _, ...rest } = object`.
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { varsIgnorePattern: '^_$', argsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
+    },
+  },
+  { files: ['scripts/**'], languageOptions: { globals: { console: 'readonly' } } },
   prettier,
 );

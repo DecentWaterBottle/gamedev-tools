@@ -18,11 +18,15 @@ function FieldLabel({ id, label, info }: FieldProps & { id: string }) {
 
 interface TextFieldProps extends FieldProps {
   value: string;
+  /** Not called with an empty value, unless it's optional. */
   onChange: (value: string) => void;
+  optional?: boolean;
 }
 
-export function TextField({ label, info, value, onChange }: TextFieldProps) {
+/** Text that updates as people type. Leaving a required field empty brings back its last value. */
+export function TextField({ label, info, value, onChange, optional = false }: TextFieldProps) {
   const id = useId();
+  const [cleared, setCleared] = useState(false);
   return (
     <div className="ui-field">
       <FieldLabel id={id} label={label} info={info} />
@@ -30,9 +34,17 @@ export function TextField({ label, info, value, onChange }: TextFieldProps) {
         id={id}
         className="ui-input"
         type="text"
-        value={value}
+        maxLength={100}
+        value={cleared ? '' : value}
+        aria-invalid={cleared}
         onChange={(event) => {
-          onChange(event.target.value);
+          const text = event.target.value;
+          const missing = !optional && text === '';
+          setCleared(missing);
+          if (!missing) onChange(text);
+        }}
+        onBlur={() => {
+          setCleared(false);
         }}
       />
     </div>
@@ -43,7 +55,9 @@ interface NumberFieldProps extends FieldProps {
   value: number;
   /** Only called with numbers that are allowed. */
   onChange: (value: number) => void;
+  /** 0 unless set. */
   min?: number;
+  /** 1,000,000 unless set. */
   max?: number;
   step?: number;
   /** Only allow whole numbers. */
@@ -59,8 +73,8 @@ export function NumberField({
   info,
   value,
   onChange,
-  min = -Infinity,
-  max = Infinity,
+  min = 0,
+  max = 1_000_000,
   step = 1,
   integer = false,
 }: NumberFieldProps) {
@@ -74,7 +88,7 @@ export function NumberField({
       Number.isFinite(number) &&
       number >= min &&
       number <= max &&
-      (!integer || Number.isInteger(number))
+      (!integer || Number.isSafeInteger(number))
     );
   };
 
@@ -85,8 +99,8 @@ export function NumberField({
         id={id}
         className="ui-input"
         type="number"
-        min={Number.isFinite(min) ? min : undefined}
-        max={Number.isFinite(max) ? max : undefined}
+        min={min}
+        max={max}
         step={step}
         value={draft ?? String(value)}
         aria-invalid={draft !== null && !allowed(draft)}

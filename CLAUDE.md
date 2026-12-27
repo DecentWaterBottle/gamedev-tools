@@ -79,5 +79,5 @@ The tool list, groups (data tools that share `packages/format` vs standalone too
 
 - [x] Tool catalogue drafted (`docs/private/ROADMAP.md`) — refine each tool's scope before building it
 - [x] Shared format v0 (project file, items, weapons, damage model, armour classes, units) in `packages/format`
-- [ ] Scaffold monorepo + CI + Pages deploy
-- [ ] Weapon lab v1: damage model, falloff curves, armour, TTK/shots-to-kill charts across range, JSON export
+- [x] Scaffold monorepo + CI + Pages deploy
+- [x] Weapon lab v1: damage model, falloff curves, armour, TTK/shots-to-kill charts across range, JSON export

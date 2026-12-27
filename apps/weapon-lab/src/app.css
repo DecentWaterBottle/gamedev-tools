@@ -1,0 +1,331 @@
+body {
+  margin: 0;
+}
+
+/* Layout */
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.side {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.side.right {
+  flex-basis: 300px;
+}
+.centre {
+  flex: 999 1 520px;
+  min-width: 0;
+  border: solid var(--line);
+  border-width: 0 1px;
+}
+.columns .ui-pane-head {
+  min-height: 76px;
+}
+.stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.stack.wide-gap {
+  gap: 20px;
+}
+.stack.tight {
+  gap: var(--space-2);
+}
+.gap-above {
+  height: 6px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.tip-area {
+  position: relative;
+}
+.blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+}
+.blocks > * {
+  min-width: 0;
+}
+.block-small {
+  flex: 1 1 200px;
+}
+.block-narrow {
+  flex: 1 1 300px;
+}
+.block-wide {
+  flex: 2 1 340px;
+}
+.block-wide .ui-table {
+  min-width: 480px;
+}
+.presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.presets .ui-btn {
+  text-align: left;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.short-field {
+  width: 130px;
+}
+
+/* Charts */
+.plot {
+  position: relative;
+}
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.plot path,
+.plot polyline {
+  fill: none;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.chart {
+  height: 340px;
+  margin: 0 16px 30px 60px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.chart.zoomed {
+  touch-action: none;
+  cursor: grab;
+}
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+.tick {
+  position: absolute;
+  right: 100%;
+  top: -10px;
+  padding-right: 8px;
+  font-size: 14px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.tick.below {
+  top: 100%;
+  right: auto;
+  padding: 6px 0 0;
+  transform: translateX(-50%);
+}
+.tick.side-top,
+.tick.side-bottom {
+  padding-right: 12px;
+}
+.tick.side-bottom {
+  top: auto;
+  bottom: -10px;
+}
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--ink);
+  pointer-events: none;
+}
+.dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -6px;
+  border: 2px solid var(--ground);
+  border-radius: var(--radius-dot);
+  pointer-events: none;
+}
+.range {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.range strong {
+  flex: none;
+  width: 118px;
+}
+
+/* Curve editor */
+.curve {
+  height: 150px;
+  margin: 0 8px 0 52px;
+  background: var(--panel);
+}
+.ui .curve-note {
+  margin-bottom: 14px;
+}
+.curve-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 8px 0 44px;
+}
+.ui .curve-values {
+  margin: 10px 0 8px;
+  font-size: 14px;
+}
+.zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--control-border);
+}
+.knob {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-dot);
+  background: radial-gradient(circle, var(--ink) 0 7px, transparent 8px);
+  touch-action: none;
+  cursor: grab;
+}
+.knob:hover {
+  background: radial-gradient(circle, var(--ink) 0 9px, transparent 10px);
+}
+
+/* Comparison below the chart */
+.comparison {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.comparison-row,
+.comparison-axis {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.comparison-axis {
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.timeline {
+  position: relative;
+  height: 28px;
+  margin: 0 10px;
+}
+.timeline i {
+  position: absolute;
+  top: 13px;
+  left: 0;
+  height: 2px;
+}
+.timeline b {
+  position: absolute;
+  top: 5px;
+  width: 3px;
+  height: 18px;
+  margin-left: -1px;
+}
+.timeline .end {
+  width: 18px;
+  margin-left: -9px;
+  border-radius: var(--radius-dot);
+}
+.timeline .block {
+  margin-left: 0;
+  border-radius: 2px;
+}
+
+/* Armour */
+.armour {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+}
+.armour-name {
+  flex: 2 1 130px;
+  min-width: 0;
+}
+.armour-number {
+  flex: 1 1 100px;
+  min-width: 0;
+}
+.armour-parts {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+.armour-parts .ui-btn {
+  margin-left: auto;
+}
+.tick-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control);
+}
+
+.file-message {
+  min-height: 22px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.notice {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-1);
+  background: var(--ground);
+}
+.notice span {
+  overflow-wrap: anywhere;
+}
