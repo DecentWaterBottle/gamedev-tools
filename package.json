@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit && pnpm --recursive --if-present run typecheck",
     "test": "vitest run",
     "build": "pnpm --recursive --if-present run build",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
+    "site": "node scripts/assemble-site.js",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run site"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

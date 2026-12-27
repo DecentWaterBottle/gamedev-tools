@@ -21,7 +21,15 @@ export function Dialog({ title, open, onClose, children }: DialogProps) {
   }, [open]);
 
   return (
-    <dialog ref={dialog} className="ui-dialog" aria-labelledby={titleId} onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className="ui-dialog"
+      aria-labelledby={titleId}
+      onClose={() => {
+        // Closing it from the outside also fires this, when another dialog may already be open.
+        if (open) onClose();
+      }}
+    >
       <header>
         <h2 id={titleId} className="ui-title">
           {title}

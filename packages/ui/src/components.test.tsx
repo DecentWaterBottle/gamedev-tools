@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DataTable, InfoTip, NumberField, SegmentedControl } from './index.ts';
+import { DataTable, InfoTip, NumberField, SegmentedControl, TextField } from './index.ts';
 
 afterEach(cleanup);
 
@@ -52,6 +52,17 @@ describe('NumberField', () => {
     expect(input.value).toBe('30');
     expect(input.getAttribute('aria-invalid')).toBe('false');
   });
+});
+
+it('TextField never applies an empty name', () => {
+  const onChange = vi.fn();
+  render(<TextField label="Name" value="Carbine" onChange={onChange} />);
+  const input = screen.getByLabelText<HTMLInputElement>('Name');
+  fireEvent.change(input, { target: { value: '' } });
+  expect(input.value).toBe('');
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.blur(input);
+  expect(input.value).toBe('Carbine');
 });
 
 describe('InfoTip', () => {

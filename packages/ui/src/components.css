@@ -318,3 +318,13 @@ textarea.ui-input {
   font: 400 14px/1.5 var(--font-mono);
   overflow-wrap: anywhere;
 }
+.ui-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-muted);
+  line-height: var(--control);
+}

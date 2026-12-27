@@ -2,7 +2,16 @@
 
 Compare weapons by time to kill, shots to kill and damage, across range and armour.
 
-Only the calculations exist so far, in `src/model`. The screens come next.
+```sh
+pnpm --filter @gamedev-tools/weapon-lab dev
+```
+
+- `src/model` has the calculations.
+- `src/state` has the project, what is on screen, and every change that can be made to them.
+- `src/view` has the screens.
+
+`pnpm run build` makes two versions: `dist/` for the website, and `dist-artifact/`, a single HTML
+file to publish as a Claude artifact.
 
 ## How it is worked out
 

@@ -8,6 +8,8 @@ interface EntityRowProps {
   /** Whether it is on the chart. */
   shown: boolean;
   onShownChange: (shown: boolean) => void;
+  /** Set when no more can be shown. */
+  showDisabled?: boolean;
   /** Whether it is the one being edited. */
   selected: boolean;
   onSelect: () => void;
@@ -20,6 +22,7 @@ export function EntityRow({
   color,
   shown,
   onShownChange,
+  showDisabled = false,
   selected,
   onSelect,
 }: EntityRowProps) {
@@ -29,6 +32,7 @@ export function EntityRow({
         type="checkbox"
         aria-label={`Compare ${name}`}
         checked={shown}
+        disabled={showDisabled}
         onChange={(event) => {
           onShownChange(event.target.checked);
         }}

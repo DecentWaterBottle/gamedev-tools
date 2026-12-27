@@ -1,5 +1,6 @@
 pnpm-lock.yaml
 dist/
+dist-artifact/
 coverage/
 docs/private/
 CLAUDE.md
