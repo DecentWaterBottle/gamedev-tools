@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@gamedev-tools/ui": "workspace:*"
+    "@gamedev-tools/format": "workspace:*",
+    "@gamedev-tools/ui": "workspace:*",
+    "@gamedev-tools/weapon-lab": "workspace:*"
   },
   "devDependencies": {
     "vite": "^8.4.4"

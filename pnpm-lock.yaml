@@ -218,9 +218,15 @@ importers:
 
   apps/hub:
     dependencies:
+      '@gamedev-tools/format':
+        specifier: workspace:*
+        version: link:../../packages/format
       '@gamedev-tools/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@gamedev-tools/weapon-lab':
+        specifier: workspace:*
+        version: link:../weapon-lab
     devDependencies:
       vite:
         specifier: ^8.4.4

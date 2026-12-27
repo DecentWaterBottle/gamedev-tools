@@ -12,7 +12,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M6 24h7v-7h7v-8h6' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="/src/page.css" />
+    <script type="module" src="/src/main.ts"></script>
     <script>
       // Uses the theme chosen in a tool, or the system setting.
       (() => {
@@ -30,22 +30,135 @@
     </script>
   </head>
   <body>
-    <div class="ui page">
-      <header class="ui-bar"><h1 class="ui-title">%BRAND%</h1></header>
-      <main>
-        <p class="ui-finding">Free browser tools for game developers</p>
-        <p>Nothing to install and no account. Your work stays in your browser.</p>
+    <div class="ui home">
+      <div id="hero" class="hero">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <header>
+          <a class="brand" href="/">%BRAND%</a>
+          <nav>
+            <a href="/weapon-lab/">Weapon Lab</a>
+            <a href="%REPO%">Source code</a>
+            <button id="theme" type="button">Dark theme</button>
+          </nav>
+        </header>
+        <div class="pitch">
+          <h1>Free tools for making games</h1>
+          <p>They run in your browser. Nothing to install, no account.</p>
+          <a class="cta" href="/weapon-lab/">Open Weapon Lab</a>
+        </div>
+      </div>
+
+      <section class="hud" aria-label="Time to kill by range">
+        <label class="hud-range">
+          <span>Range <output id="range-value">50 m</output></span>
+          <input id="range" type="range" min="0" max="100" value="50" />
+        </label>
         <ul>
-          <li>
-            <a href="/weapon-lab/">
-              <strong class="ui-section">Weapon Lab</strong>
-              <span>Compare weapons by time to kill and damage, across range and armour.</span>
-            </a>
+          <li id="result-compact-smg" style="--key: var(--series-2)">
+            <span>Compact SMG</span><b></b>
+          </li>
+          <li id="result-carbine" style="--key: var(--series-1)"><span>Carbine</span><b></b></li>
+          <li id="result-marksman" style="--key: var(--series-3)">
+            <span>Marksman Rifle</span><b></b>
           </li>
         </ul>
+        <div class="hud-end">
+          <button id="pause" type="button">Pause</button>
+          <span>6× slower than real time</span>
+        </div>
+      </section>
+
+      <main>
+        <section class="demo">
+          <div class="demo-words">
+            <h2>One point of damage can change the fight</h2>
+            <p>Set the Carbine’s damage. It’s shooting a target in light armour, 50&nbsp;m away.</p>
+            <label>
+              <span>Damage <output id="damage-value">39</output></span>
+              <input id="damage" type="range" min="15" max="60" value="39" />
+            </label>
+            <div id="demo-rounds" class="rounds" aria-hidden="true"></div>
+          </div>
+          <div class="demo-result">
+            <p class="big"><span id="demo-ms">257</span> <small>ms to kill</small></p>
+            <p id="demo-shots" class="demo-shots">4 shots</p>
+            <div class="demo-chart" aria-hidden="true">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="demo-line" /></svg>
+              <i id="demo-dot"></i>
+            </div>
+            <p class="demo-axis"><span>15 damage</span><span>60 damage</span></p>
+          </div>
+        </section>
+
+        <section class="show">
+          <div class="show-words">
+            <h2>Weapon Lab</h2>
+            <p>Compare weapons by time to kill and damage, across range and armour.</p>
+            <a class="cta" href="/weapon-lab/">Open Weapon Lab</a>
+          </div>
+          <a class="shot" href="/weapon-lab/" tabindex="-1" aria-hidden="true">
+            <img
+              class="on-light"
+              src="/weapon-lab-light.webp"
+              width="1400"
+              height="1190"
+              alt=""
+              loading="lazy"
+            />
+            <img
+              class="on-dark"
+              src="/weapon-lab-dark.webp"
+              width="1400"
+              height="1190"
+              alt=""
+              loading="lazy"
+            />
+          </a>
+        </section>
+
+        <ul class="features">
+          <li>
+            <span class="icon" data-icon="falloff" aria-hidden="true"></span>
+            <h3>Damage falloff</h3>
+            <p>Drag the points of the curve and the results follow.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="armour" aria-hidden="true"></span>
+            <h3>Armour</h3>
+            <p>Set ratings, reduction and the body parts each class protects.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="shots" aria-hidden="true"></span>
+            <h3>Breakpoints</h3>
+            <p>Find the range where a weapon needs one more shot.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="file" aria-hidden="true"></span>
+            <h3>JSON files</h3>
+            <p>Export your weapons to use in your game, and load them back.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="save" aria-hidden="true"></span>
+            <h3>Saved for you</h3>
+            <p>Your work stays in your browser and is never uploaded.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="open" aria-hidden="true"></span>
+            <h3>Open source</h3>
+            <p>MIT licensed. Use it, change it, host your own.</p>
+          </li>
+        </ul>
+
+        <section class="ask">
+          <h2>Need a tool that isn’t here?</h2>
+          <p>Say what would help with your game.</p>
+          <a class="cta" href="%REPO%/issues/new">Suggest a tool on GitHub</a>
+          <canvas id="hills" aria-hidden="true"></canvas>
+        </section>
       </main>
+
       <footer class="ui-foot">
-        <span>Open source, under the MIT licence.</span>
+        <span>Made by <a href="https://jackcarter.dev">Jack Carter</a></span>
         <a href="%REPO%">Source code</a>
         <a href="/licences.txt">Licences</a>
       </footer>

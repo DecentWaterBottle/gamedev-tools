@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "exports": {
+    "./model": "./src/model/index.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --mode artifact",
