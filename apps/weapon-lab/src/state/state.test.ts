@@ -17,17 +17,19 @@ import {
   renameWeapon,
   resetTo,
   setArchetype,
+  setColour,
   setIcon,
   setMaxMetres,
   setMultiplier,
   setProtects,
   undo,
 } from './changes.ts';
+import { slotOf } from './colours.ts';
 import { fileName, openText, sample, toText } from './files.ts';
 import { selectedWeapon, weaponsOf, type Lab, type LabProject } from './lab.ts';
 import { PRESETS } from './presets.ts';
 import { restore, save } from './saved.ts';
-import { canTake, hide, recolor, show, viewFor } from './view.ts';
+import { hide, show, viewFor } from './view.ts';
 
 const lab = (): Lab => ({ ...sample(), undo: null });
 
@@ -123,54 +125,46 @@ describe('weapons', () => {
   });
 });
 
-describe('chart colours', () => {
-  it('gives every weapon a colour while there are enough', () => {
-    expect(Object.values(lab().view.slots).toSorted()).toEqual([1, 2, 3, 4, 5]);
+describe('colours', () => {
+  const slots = ({ project }: { project: LabProject }) =>
+    weaponsOf(project).map(({ weapon }) => slotOf(weapon));
+
+  it('gives each weapon its own, then starts again', () => {
+    expect(slots(lab())).toEqual([1, 2, 3, 4, 5]);
+    expect(slots(withWeapons(10))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 1, 2]);
   });
 
-  it('keeps a colour when the weapon is hidden and shown again', () => {
-    const { view } = lab();
-    const slot = view.slots.carbine;
-    expect(show(hide(view, 'carbine'), 'carbine').slots.carbine).toBe(slot);
+  it('keeps the others when one is deleted, and reuses its colour', () => {
+    const state = deleteWeapon(lab());
+    expect(slots(state)).toEqual([2, 3, 4, 5]);
+    expect(slots(addWeapon(state, first(PRESETS).weapon, 'Gun'))).toEqual([2, 3, 4, 5, 1]);
   });
 
-  it('shows eight at most, each with its own colour', () => {
-    const { view } = withWeapons(12);
+  it('lets two weapons share one, and keeps it in the file', () => {
+    const state = setColour(lab(), 2);
+    expect(slots(state)).toEqual([2, 2, 3, 4, 5]);
+    expect(openText(toText(state.project))).toEqual({ ok: true, project: state.project });
+  });
+
+  it('fills in only what a file leaves out', () => {
+    const project = structuredClone(lab().project);
+    const [one, two, ...rest] = weaponsOf(project);
+    if (!one || !two) throw new Error('Expected weapons');
+    one.weapon.colour = 'lime';
+    two.weapon.colour = 'blue';
+    for (const { weapon } of rest) delete weapon.colour;
+    const opened = openText(toText(project));
+    if (!opened.ok) throw new Error(opened.message);
+    expect(first(weaponsOf(opened.project)).weapon.colour).toBe('lime');
+    expect(slots(opened)).toEqual([1, 1, 2, 3, 4]);
+  });
+
+  it('shows eight weapons at most', () => {
+    const { view, project } = withWeapons(12);
     expect(view.shown).toHaveLength(8);
-    const slots = view.shown.map((id) => view.slots[id]);
-    expect(new Set(slots).size).toBe(8);
-    expect(slots).not.toContain(undefined);
-  });
-
-  it('takes a colour from a hidden weapon when none are left', () => {
-    const state = withWeapons(12);
-    const waiting = weaponsOf(state.project).find((w) => !(w.id in state.view.slots));
-    const id = waiting?.id ?? '';
-    expect(show(state.view, id)).toBe(state.view);
-    const view = show(hide(state.view, 'carbine'), id);
-    expect(view.slots[id]).toBe(state.view.slots.carbine);
-    expect(view.slots).not.toHaveProperty('carbine');
-  });
-
-  it('takes a free colour, or swaps with the weapon that has it', () => {
-    const { view } = lab();
-    const { carbine, 'compact-smg': smg } = view.slots;
-    if (carbine === undefined || smg === undefined) throw new Error('Expected colours');
-    expect(recolor(view, 'carbine', 8).slots).toEqual({ ...view.slots, carbine: 8 });
-    const swapped = { ...view.slots, carbine: smg, 'compact-smg': carbine };
-    expect(recolor(view, 'carbine', smg).slots).toEqual(swapped);
-    expect(recolor(view, 'carbine', carbine).slots).toEqual(view.slots);
-  });
-
-  it('never takes a colour off the chart', () => {
-    const { project, view } = withWeapons(12);
-    const id = weaponsOf(project).find((w) => !(w.id in view.slots))?.id ?? '';
-    const slot = view.slots.carbine ?? 1;
-    expect(canTake(view, id, slot)).toBe(false);
-    expect(recolor(view, id, slot)).toBe(view);
-    const { slots } = recolor(hide(view, 'carbine'), id, slot);
-    expect(slots[id]).toBe(slot);
-    expect(slots).not.toHaveProperty('carbine');
+    const last = weaponsOf(project).at(-1)?.id ?? '';
+    expect(show(view, last)).toBe(view);
+    expect(show(hide(view, 'carbine'), last).shown).toContain(last);
   });
 });
 
@@ -306,7 +300,6 @@ describe('view', () => {
   it('ignores anything that no longer exists', () => {
     const view = viewFor(sample().project, {
       shown: ['gone', 'light-mg', 'light-mg'],
-      slots: { gone: 1, 'light-mg': 5 },
       selected: 'gone',
       armourId: 'gone',
       bodyPartId: 'gone',
@@ -314,7 +307,6 @@ describe('view', () => {
     });
     expect(view).toMatchObject({
       shown: ['light-mg'],
-      slots: { 'light-mg': 5 },
       selected: 'carbine',
       armourId: null,
       bodyPartId: 'head',
@@ -351,6 +343,18 @@ describe('saving in the browser', () => {
     });
     expect(save({ project, view })).toBe(true);
     expect(restore()).toEqual({ project, view });
+  });
+
+  it('keeps colours saved before they were part of the project', () => {
+    const { project } = structuredClone(lab());
+    for (const { weapon } of weaponsOf(project)) delete weapon.colour;
+    const view = { slots: { carbine: 8, 'light-mg': 1 } };
+    localStorage.setItem('weapon-lab', JSON.stringify({ project, view }));
+    const restored = restore();
+    expect(weaponsOf(restored.project).map(({ weapon }) => slotOf(weapon))).toEqual([
+      8, 2, 3, 4, 1,
+    ]);
+    expect(restored.view).not.toHaveProperty('slots');
   });
 
   it('drops a broken view but keeps the project', () => {

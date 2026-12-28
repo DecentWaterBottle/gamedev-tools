@@ -2,15 +2,15 @@ import { gunOf } from '@gamedev-tools/pixel';
 import { Button, EntityRow, Pane, seriesColor } from '@gamedev-tools/ui';
 import { useState } from 'react';
 import { addWeapon, changeView, deleteWeapon } from '../state/changes.ts';
+import { slotOf } from '../state/colours.ts';
 import { selectedWeapon, weaponsOf, type Lab, type Update } from '../state/lab.ts';
 import { PRESETS } from '../state/presets.ts';
 import { GunIcon } from './GunIcon.tsx';
 import { hide, MAX_SHOWN, show } from '../state/view.ts';
 
-/** Grey when all the chart colours are taken. */
-export function weaponColor({ view }: Lab, id: string): string {
-  const slot = view.slots[id];
-  return slot === undefined ? 'var(--control-border)' : seriesColor(slot);
+export function weaponColor({ project }: Lab, id: string): string {
+  const item = weaponsOf(project).find((weapon) => weapon.id === id);
+  return seriesColor(slotOf(item?.weapon ?? {}));
 }
 
 export function WeaponsPane({ lab, update }: { lab: Lab; update: Update }) {

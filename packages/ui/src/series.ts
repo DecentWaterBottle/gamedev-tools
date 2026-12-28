@@ -16,6 +16,8 @@ export const SERIES_NAMES: Readonly<Record<SeriesSlot, string>> = {
 /** Colour for the user's data. Something keeps its slot when others are hidden or deleted. */
 export const seriesColor = (slot: SeriesSlot) => `var(--series-${String(slot)})`;
 
-/** The first slot not in use, or undefined when all eight are taken. */
-export const nextSeriesSlot = (used: readonly SeriesSlot[]) =>
-  SERIES_SLOTS.find((slot) => !used.includes(slot));
+/** The least used slot, and the first of those if there are several. */
+export function nextSeriesSlot(used: readonly SeriesSlot[]): SeriesSlot {
+  const uses = (slot: SeriesSlot) => used.filter((other) => other === slot).length;
+  return SERIES_SLOTS.reduce((best, slot) => (uses(slot) < uses(best) ? slot : best));
+}

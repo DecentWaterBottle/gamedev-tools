@@ -1,5 +1,4 @@
 import type { BodyPart, DamageModel, Item, Project, WeaponStats } from '@gamedev-tools/format';
-import type { SeriesSlot } from '@gamedev-tools/ui';
 import type { MetricId } from '../model/index.ts';
 
 export type LabProject = Project & { damageModel: DamageModel };
@@ -9,8 +8,6 @@ export type Weapon = Item & { weapon: WeaponStats };
 export interface View {
   /** Weapons on the chart. */
   shown: readonly string[];
-  /** Chart colours. There are only eight, so some weapons may have none. */
-  slots: Readonly<Record<string, SeriesSlot>>;
   selected: string;
   metric: MetricId;
   /** null for no armour. */

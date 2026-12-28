@@ -76,6 +76,8 @@ export const WeaponStats = z.looseObject({
    * picks one itself.
    */
   icon: z.string().min(1).optional(),
+  /** Name of a chart colour, such as "blue". Tools treat it like `icon`. */
+  colour: z.string().min(1).optional(),
   /** Per projectile, before falloff. */
   damage: notNegative,
   /** 1 when absent. */

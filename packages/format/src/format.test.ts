@@ -128,9 +128,9 @@ describe('versions', () => {
     expect(loadProject(file)).toMatchObject({ ok: false, reason: 'too-new' });
   });
 
-  it('opens a version 0 file', () => {
-    const file = edited((f) => (f.formatVersion = 0));
-    expect(loadProject(file)).toEqual({ ok: true, project: example, migratedFrom: 0 });
+  it.each([0, 1])('opens a version %i file', (version) => {
+    const file = edited((f) => (f.formatVersion = version));
+    expect(loadProject(file)).toEqual({ ok: true, project: example, migratedFrom: version });
   });
 
   it('has a migration for every past version', () => {

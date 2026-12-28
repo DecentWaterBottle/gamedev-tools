@@ -1,5 +1,7 @@
+import type { SeriesSlot } from '@gamedev-tools/ui';
 import { checkProject, loadProject, parseProject, type LoadResult } from '@gamedev-tools/format';
 import example from '@gamedev-tools/format/example.json';
+import { withColours } from './colours.ts';
 import { isWeapon, weaponsOf, type LabProject, type Snapshot } from './lab.ts';
 import { viewFor } from './view.ts';
 
@@ -8,11 +10,11 @@ function sampleProject(): LabProject {
   if (!result.ok || !result.project.damageModel) throw new Error('The sample project is broken');
   const { project } = result;
   // The example also has an item that isn't a weapon, which would only be confusing here.
-  return {
+  return withColours({
     ...project,
     items: project.items.filter(isWeapon),
     damageModel: result.project.damageModel,
-  };
+  });
 }
 
 export function sample(): Snapshot {
@@ -36,7 +38,9 @@ function explain(result: Extract<LoadResult, { ok: false }>): string {
   return [result.message, ...listed, ...(more > 0 ? [`and ${String(more)} more`] : [])].join('\n');
 }
 
-function forLab(result: LoadResult): OpenResult {
+type EarlierColours = Readonly<Record<string, SeriesSlot>>;
+
+function forLab(result: LoadResult, earlier?: EarlierColours): OpenResult {
   if (!result.ok) return { ok: false, message: explain(result) };
   const { project } = result;
   if (weaponsOf(project).length === 0) {
@@ -46,12 +50,16 @@ function forLab(result: LoadResult): OpenResult {
   if (duplicate) return { ok: false, message: `${duplicate.message}.` };
   return {
     ok: true,
-    project: { ...project, damageModel: project.damageModel ?? sampleProject().damageModel },
+    project: withColours(
+      { ...project, damageModel: project.damageModel ?? sampleProject().damageModel },
+      earlier,
+    ),
   };
 }
 
 export const openText = (text: string): OpenResult => forLab(parseProject(text));
-export const openRaw = (raw: unknown): OpenResult => forLab(loadProject(raw));
+export const openRaw = (raw: unknown, earlier?: EarlierColours): OpenResult =>
+  forLab(loadProject(raw), earlier);
 
 export const toText = (project: LabProject): string => JSON.stringify(project, null, 2);
 

@@ -96,6 +96,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "colour": {
+                "type": "string",
+                "minLength": 1
+              },
               "damage": {
                 "type": "number",
                 "minimum": 0

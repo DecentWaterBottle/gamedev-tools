@@ -60,5 +60,6 @@ it('defines the same colours in both themes', () => {
 it('gives out series colours in order, reusing gaps', () => {
   expect(nextSeriesSlot([])).toBe(1);
   expect(nextSeriesSlot([1, 3])).toBe(2);
-  expect(nextSeriesSlot(SERIES_SLOTS)).toBeUndefined();
+  expect(nextSeriesSlot(SERIES_SLOTS)).toBe(1);
+  expect(nextSeriesSlot([...SERIES_SLOTS, 1, 2])).toBe(3);
 });

@@ -17,6 +17,7 @@ import {
 } from '../model/index.ts';
 import { target, type Lab } from '../state/lab.ts';
 import { metres, two } from '../text.ts';
+import { slotOf } from '../state/colours.ts';
 import { weaponColor } from './WeaponsPane.tsx';
 
 export interface Entry {
@@ -198,12 +199,12 @@ export function RangeChart({ lab, entries, metric, zoom, onZoom, onRange }: Rang
           </span>
         ))}
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-          {lines.map(({ id, values }) => (
+          {lines.map(({ id, weapon, values }) => (
             <path
               key={id}
               d={path(values)}
               stroke={weaponColor(lab, id)}
-              strokeDasharray={DASHES[(view.slots[id] ?? 1) - 1]}
+              strokeDasharray={DASHES[slotOf(weapon) - 1]}
             />
           ))}
         </svg>

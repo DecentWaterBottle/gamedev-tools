@@ -13,6 +13,7 @@ const UNREADABLE_KEY = 'weapon-lab.unreadable';
 // Anything unusable is dropped, and `viewFor` fills it in.
 const SavedView = z.object({
   shown: z.array(z.string()).optional().catch(undefined),
+  /** Colours, from before they were part of the project. */
   slots: z.record(z.string(), z.literal(SERIES_SLOTS)).optional().catch(undefined),
   selected: z.string().optional().catch(undefined),
   metric: z
@@ -36,11 +37,10 @@ function parse(text: string): Snapshot | null {
   }
   const saved = Saved.safeParse(raw);
   if (!saved.success) return null;
-  const opened = openRaw(saved.data.project);
+  const opened = openRaw(saved.data.project, saved.data.view.slots);
   if (!opened.ok) return null;
-  const view = Object.fromEntries(
-    Object.entries(saved.data.view).filter(([, value]) => value !== undefined),
-  );
+  const { slots: _, ...rest } = saved.data.view;
+  const view = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
   return { project: opened.project, view: viewFor(opened.project, view) };
 }
 

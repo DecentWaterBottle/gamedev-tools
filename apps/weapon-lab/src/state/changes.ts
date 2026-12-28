@@ -7,6 +7,8 @@ import {
   type DamageModel,
   type WeaponStats,
 } from '@gamedev-tools/format';
+import type { SeriesSlot } from '@gamedev-tools/ui';
+import { colourName, nextColour } from './colours.ts';
 import {
   isWeapon,
   selectedWeapon,
@@ -17,7 +19,7 @@ import {
   type View,
   type Weapon,
 } from './lab.ts';
-import { show, viewFor, withoutKey } from './view.ts';
+import { show, viewFor } from './view.ts';
 
 const snapshot = ({ project, view }: Snapshot): Snapshot => ({ project, view });
 
@@ -58,7 +60,7 @@ function freeId(name: string, fallback: string, used: readonly string[]): string
   return id;
 }
 
-/** Adds a copy of a weapon under a new ID, selects it, and shows it if there is room. */
+/** Adds a copy of a weapon under a new ID, in a new colour, selects it, and shows it if there is room. */
 export function addWeapon(lab: Lab, from: Weapon, name: string): Lab {
   const { items } = lab.project;
   const id = ItemId.parse(
@@ -68,7 +70,8 @@ export function addWeapon(lab: Lab, from: Weapon, name: string): Lab {
       items.map((item) => item.id),
     ),
   );
-  const project = { ...lab.project, items: [...items, { ...from, id, name }] };
+  const weapon = { ...from.weapon, colour: nextColour(lab.project) };
+  const project = { ...lab.project, items: [...items, { ...from, id, name, weapon }] };
   return { project, view: show({ ...lab.view, selected: id }, id), undo: null };
 }
 
@@ -86,7 +89,6 @@ export function deleteWeapon(lab: Lab): Lab {
       ...view,
       selected: neighbour.id,
       shown: view.shown.filter((id) => id !== weapon.id),
-      slots: withoutKey(view.slots, weapon.id),
     },
   });
 }
@@ -113,6 +115,9 @@ export function setArchetype(lab: Lab, archetype: string): Lab {
     return { ...item, weapon: weapon };
   });
 }
+
+export const setColour = (lab: Lab, slot: SeriesSlot): Lab =>
+  changeStats(lab, { colour: colourName(slot) });
 
 /** null lets the tool pick a drawing. */
 export function setIcon(lab: Lab, icon: string | null): Lab {
