@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AppBar,
   BRAND_NAME,
+  SITE_URL,
   Button,
   ColorKey,
   DataTable,
@@ -38,6 +39,7 @@ type Armour = (typeof ARMOUR)[number]['value'];
 export function Gallery() {
   const [theme, setTheme] = useTheme();
   const [dialog, setDialog] = useState<'help' | 'plain' | null>(null);
+  const [project, setProject] = useState(BRAND_NAME);
   const [name, setName] = useState('Carbine');
   const [damage, setDamage] = useState(34);
   const [penetration, setPenetration] = useState(35);
@@ -53,7 +55,9 @@ export function Gallery() {
     <div className="ui">
       <AppBar
         tool="Components"
-        project={BRAND_NAME}
+        home={SITE_URL}
+        project={project}
+        onProjectChange={setProject}
         theme={theme}
         onThemeChange={setTheme}
         onHelp={() => {

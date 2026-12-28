@@ -1,12 +1,10 @@
 import './page.css';
 import './home.css';
 import { startDemo } from './demo.ts';
-import { attack, FIGHTERS } from './duel.ts';
+import { createScene, drawHills, type Theme } from '@gamedev-tools/pixel';
+import { attack, fightAt, FIGHTERS } from './duel.ts';
 import { drawIcons } from './icons.ts';
 import { element } from './page.ts';
-import { drawHills } from './range/hills.ts';
-import { createScene } from './range/scene.ts';
-import type { Theme } from './range/scenery.ts';
 
 const root = document.documentElement;
 const theme = (): Theme => (root.dataset.theme === 'dark' ? 'dark' : 'light');
@@ -52,11 +50,14 @@ const scene = createScene({
   onStart: () => {
     const metres = chosen ?? TOUR[stop++ % TOUR.length] ?? 50;
     showRange(metres);
-    return metres;
+    return fightAt(metres);
   },
-  onKill: (fighter) => {
-    rows[FIGHTERS.indexOf(fighter)]?.classList.add('down');
+  onKill: (lane) => {
+    rows[lane]?.classList.add('down');
     markFirst();
+  },
+  onEnd: () => {
+    scene.start();
   },
 });
 
@@ -139,7 +140,6 @@ themeButton.addEventListener('click', () => {
   showTheme();
 });
 
-scene.start();
 showTheme();
 showPlaying();
 run();

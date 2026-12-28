@@ -55,8 +55,24 @@ export interface Scenery {
   stars: { x: number; y: number; phase: number }[];
 }
 
+interface SceneryOptions {
+  /** Size of the hills and the sun. */
+  scale?: number;
+  /** Where the sun is, from 0 (left or top) to 1. */
+  sunAt?: number;
+  sunHeight?: number;
+}
+
+/** A number from 0 to 1 that looks random but is always the same for the same `i`. */
+const scatter = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+
 /** Paints everything that doesn't change from frame to frame. */
-export function paintScenery(width: number, horizon: number, theme: Theme): Scenery {
+export function paintScenery(
+  width: number,
+  horizon: number,
+  theme: Theme,
+  { scale = 1, sunAt = 0.82, sunHeight = 0.62 }: SceneryOptions = {},
+): Scenery {
   const colors = PALETTES[theme];
   const wide = width + SLIDE * 2;
 
@@ -76,14 +92,14 @@ export function paintScenery(width: number, horizon: number, theme: Theme): Scen
     }
     // Sun or moon
     const narrow = width < 240;
-    const r = narrow ? 14 : 17;
-    const cx = Math.round(width * 0.82);
-    const cy = Math.round(horizon * (narrow ? 0.76 : 0.62));
+    const r = Math.round((narrow ? 14 : 17) * scale);
+    const cx = Math.round(width * sunAt);
+    const cy = Math.round(horizon * (narrow ? 0.76 : sunHeight));
     for (let y = -r; y <= r; y++) {
       const half = Math.round(Math.sqrt(r * r - y * y));
       rect(cx - half, cy + y, half * 2, 1, colors.sun);
     }
-    if (theme === 'dark') {
+    if (theme === 'dark' && r > 12) {
       rect(cx - 8, cy - 7, 6, 5, '#d3daf7');
       rect(cx + 3, cy + 1, 7, 6, '#d3daf7');
       rect(cx - 5, cy + 7, 4, 3, '#d3daf7');
@@ -92,13 +108,14 @@ export function paintScenery(width: number, horizon: number, theme: Theme): Scen
 
   const far = layer(wide, horizon, (rect) => {
     for (let x = 0; x < wide; x++) {
-      const height = 24 + Math.sin(x / 31) * 9 + Math.sin(x / 13 + 2) * 4 + Math.sin(x / 71) * 8;
+      const waves = Math.sin(x / 31) * 9 + Math.sin(x / 13 + 2) * 4 + Math.sin(x / 71) * 8;
+      const height = (24 + waves) * scale;
       rect(x, horizon - height, 1, height, colors.far);
     }
   });
 
   const near = layer(wide, horizon, (rect) => {
-    const heightAt = (x: number) => 10 + Math.sin(x / 23 + 1) * 5 + Math.sin(x / 47) * 5;
+    const heightAt = (x: number) => (10 + Math.sin(x / 23 + 1) * 5 + Math.sin(x / 47) * 5) * scale;
     for (let x = 0; x < wide; x++) rect(x, horizon - heightAt(x), 1, heightAt(x), colors.near);
     for (let x = 4; x < wide; x += 5 + ((x * 7) % 11)) {
       const size = 7 + ((x * 5) % 7);
@@ -114,8 +131,8 @@ export function paintScenery(width: number, horizon: number, theme: Theme): Scen
   const stars =
     theme === 'dark'
       ? Array.from({ length: Math.round(width / 5) }, (_, i) => ({
-          x: (i * 97) % width,
-          y: (i * 53) % Math.round(horizon * 0.75),
+          x: Math.floor(scatter(i) * width),
+          y: Math.floor(scatter(i + 500) * horizon * 0.75),
           phase: i * 1.7,
         }))
       : [];

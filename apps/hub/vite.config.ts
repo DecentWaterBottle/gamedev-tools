@@ -13,6 +13,12 @@ export default defineConfig({
           .replaceAll('%SITE%', SITE_URL),
     },
   ],
+  server: {
+    port: 5173,
+    strictPort: true,
+    // Each tool has its own dev server. This puts them on one address, like the real site.
+    proxy: { '/weapon-lab/': { target: 'http://localhost:5174', ws: true } },
+  },
   build: {
     rolldownOptions: {
       input: ['index.html', '404.html'].map((page) => resolve(import.meta.dirname, page)),

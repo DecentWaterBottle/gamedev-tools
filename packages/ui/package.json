@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1"
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@gamedev-tools/pixel": "workspace:*"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

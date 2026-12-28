@@ -1,13 +1,37 @@
-import { attack, FIGHTERS, HEALTH, type Attack, type Fighter } from '../duel.ts';
 import { drawNumber, rectOn } from './draw.ts';
+import { MUZZLE, type GunId } from './guns.ts';
 import { PALETTES, paintScenery, SLIDE, type Scenery, type Theme } from './scenery.ts';
-import { drawFlash, drawHealth, drawSandbags, drawShooter, drawTarget, MUZZLE } from './sprites.ts';
+import { drawFlash, drawHealth, drawSandbags, drawShooter, drawTarget } from './sprites.ts';
 
-/** The fight runs this many times slower than real time, or it would be over in a blink. */
-export const SLOWDOWN = 6;
 const FLIGHT_MS = 130;
-const REST_MS = 1900;
 const AIM_MS = 650;
+/** With longer than this until the next shot, time runs at full speed. */
+const LONG_GAP_MS = 150;
+/** Time a shooter needs to recover before the next shot. */
+const RECOIL_MS = 160;
+
+export interface Attack {
+  /** When each shot is fired, in ms. */
+  shotTimes: readonly number[];
+  /** Shown when a shot hits. */
+  damage: number;
+  /** Health lost for each time in `shotTimes`. */
+  perHit: number;
+  /** Whether the last shot takes the target down. */
+  kills: boolean;
+}
+
+export interface Fight {
+  metres: number;
+  /** The range at the right-hand side. */
+  maxMetres: number;
+  /** Ranges to put a signpost at. */
+  posts: readonly number[];
+  health: number;
+  /** When to stop if some targets are still standing, in ms. */
+  endMs: number;
+  lanes: readonly { gun: GunId; pellets: number; attack: Attack }[];
+}
 
 interface Spark {
   x: number;
@@ -20,11 +44,14 @@ interface Spark {
 }
 
 interface Lane {
-  fighter: Fighter;
+  gun: GunId;
+  pellets: number;
   attack: Attack;
   fired: number;
   hits: number;
   sinceShot: number;
+  /** 1, or less for a gun that fires again before the usual recoil would be over. */
+  pace: number;
   sinceHit: number;
   /** ms since the target went down, or null while it stands. */
   down: number | null;
@@ -33,15 +60,43 @@ interface Lane {
 
 interface Options {
   canvas: HTMLCanvasElement;
-  /** Series colours, one for each fighter. */
+  /** Colours that canvas understands, one for each lane. */
   colors: () => readonly string[];
-  /** Called when a target goes down. */
-  onKill: (fighter: Fighter) => void;
-  /** Called at the start of each fight, and gives its range. */
-  onStart: () => number;
+  /** Gives the next fight. */
+  onStart: () => Fight;
+  /** How many times slower than real time to run. It can change during a fight. */
+  slowdown?: () => number;
+  /** Called with the lane when a target goes down. */
+  onKill?: (lane: number) => void;
+  /** Called once, a little after the fight is over. */
+  onEnd?: () => void;
+  /** How long after the last kill `onEnd` is called. */
+  restMs?: number;
+  /** Screen pixels for each pixel of the picture. Depends on the width unless set. */
+  pixel?: number;
+  /** Height of the ground, in pixels of the picture. */
+  ground?: (height: number) => number;
+  /** Space to leave on the left, in pixels of the picture. */
+  margin?: (width: number) => number;
 }
 
-export function createScene({ canvas, colors, onKill, onStart }: Options) {
+const NO_FIGHT: Fight = {
+  metres: 0,
+  maxMetres: 1,
+  posts: [],
+  health: 1,
+  endMs: 0,
+  lanes: [],
+};
+
+const usualGround = (height: number) => Math.min(height * 0.49, 126);
+const usualMargin = (width: number) => (width < 240 ? 11 : Math.round(width * 0.07));
+
+export type Scene = ReturnType<typeof createScene>;
+
+export function createScene(options: Options) {
+  const { canvas, colors, onStart, onKill, onEnd, restMs = 1900 } = options;
+  const { slowdown = () => 6, ground = usualGround, margin = usualMargin } = options;
   const context = canvas.getContext('2d');
   let theme: Theme = 'light';
   let width = 0;
@@ -51,8 +106,10 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
   let lanes: Lane[] = [];
   let sparks: Spark[] = [];
   let numbers: { x: number; y: number; value: number; age: number }[] = [];
-  let metres = 50;
-  let targetMetres = 50;
+  let fight = NO_FIGHT;
+  // Where the targets are, from 0 to 1
+  let place = 0.5;
+  let ended = false;
   let clock = 0;
   let aiming = 0;
   let resting = 0;
@@ -60,23 +117,25 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
   let lean = 0;
   let wantedLean = 0;
 
-  const left = () => (width < 240 ? 11 : Math.round(width * 0.07));
+  const left = () => margin(width);
   const right = () => width - (width < 240 ? 13 : Math.round(width * 0.05));
-  const xAt = (at: number) => {
+  const xAt = (share: number) => {
     const start = left() + 34;
-    return start + ((right() - start) * at) / 100;
+    return start + (right() - start) * share;
   };
   const yOf = (index: number) =>
-    Math.round(horizon + ((height - horizon) * (index + 0.86)) / FIGHTERS.length);
+    Math.round(horizon + ((height - horizon) * (index + 0.86)) / Math.max(1, lanes.length));
 
-  function start() {
-    targetMetres = onStart();
-    lanes = FIGHTERS.map((fighter) => ({
-      fighter,
-      attack: attack(fighter, targetMetres),
+  /** Starts the next fight. The targets slide to their new range unless `jump` is set. */
+  function start(jump = false) {
+    fight = onStart();
+    if (jump) place = fight.metres / fight.maxMetres;
+    lanes = fight.lanes.map((lane) => ({
+      ...lane,
       fired: 0,
       hits: 0,
       sinceShot: Infinity,
+      pace: 1,
       sinceHit: Infinity,
       down: null,
       tracers: [],
@@ -84,6 +143,7 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
     clock = 0;
     aiming = AIM_MS;
     resting = 0;
+    ended = false;
   }
 
   function burst(x: number, y: number, count: number, color: string, speed: number) {
@@ -105,7 +165,7 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
   function step(ms: number) {
     total += ms;
     lean += (wantedLean - lean) * Math.min(1, ms / 250);
-    metres += (targetMetres - metres) * Math.min(1, ms / 120);
+    place += (fight.metres / fight.maxMetres - place) * Math.min(1, ms / 120);
     for (const spark of sparks) {
       spark.age += ms;
       spark.x += (spark.vx * ms) / 1000;
@@ -120,18 +180,28 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
       aiming -= ms;
       return;
     }
-    clock += ms / SLOWDOWN;
+    const nextShot = Math.min(
+      ...lanes.map(({ attack, fired }) => attack.shotTimes[fired] ?? Infinity),
+    );
+    const waiting = nextShot < Infinity && nextShot - clock > LONG_GAP_MS;
+    const settled = lanes.every(({ sinceShot }) => sinceShot > RECOIL_MS);
+    clock += waiting && settled ? ms : ms / slowdown();
     lanes.forEach((lane, index) => {
       const y = yOf(index) - 14;
       lane.sinceShot += ms;
       lane.sinceHit += ms;
       if (lane.down !== null) lane.down += ms;
 
-      const next = lane.attack.shotTimes[lane.fired];
-      if (next !== undefined && clock >= next) {
+      const { shotTimes, damage, kills } = lane.attack;
+      const before = lane.fired;
+      while (clock >= (shotTimes[lane.fired] ?? Infinity)) {
         lane.fired++;
         lane.sinceShot = 0;
         lane.tracers.push(0);
+      }
+      if (lane.fired > before) {
+        const gap = (shotTimes[lane.fired] ?? Infinity) - (shotTimes[lane.fired - 1] ?? 0);
+        lane.pace = Math.min(1, (gap * slowdown()) / RECOIL_MS);
         // A spent case
         sparks.push({
           x: left() + 6,
@@ -149,20 +219,23 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
         lane.tracers.shift();
         lane.hits++;
         lane.sinceHit = 0;
-        const x = xAt(metres);
+        const x = xAt(place);
         burst(x - 5, y, 5, '#ffe08a', 50);
-        numbers.push({ x, y: y + 2, value: lane.attack.damage, age: 0 });
-        if (lane.hits === lane.attack.shotTimes.length) {
+        numbers.push({ x, y: y + 2, value: damage, age: 0 });
+        if (kills && lane.hits === shotTimes.length) {
           lane.down = 0;
           burst(x, y, 16, colors()[index] ?? '#fff', 80);
-          onKill(lane.fighter);
+          onKill?.(index);
         }
       }
     });
 
-    if (lanes.every((lane) => lane.down !== null)) {
+    if (lanes.every(({ attack, down }) => (attack.kills ? down !== null : clock >= fight.endMs))) {
       resting += ms;
-      if (resting > REST_MS) start();
+      if (resting > restMs && !ended) {
+        ended = true;
+        onEnd?.();
+      }
     }
   }
 
@@ -188,10 +261,10 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
     context.drawImage(scenery.far, Math.round(-SLIDE - lean * SLIDE * 0.4), 0);
     context.drawImage(scenery.near, Math.round(-SLIDE - lean * SLIDE), 0);
 
-    // Ground, with a line for every 25 metres
+    // Ground, with a line at each post
     rect(0, horizon, width, height - horizon, palette.ground);
     rect(0, horizon, width, 1, palette.edge);
-    FIGHTERS.forEach((_, index) => {
+    lanes.forEach((_, index) => {
       rect(0, yOf(index) - 4, width, 8, palette.lane);
       rect(0, yOf(index) + 4, width, 1, palette.edge);
     });
@@ -201,10 +274,11 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
       const y = horizon + 4 + ((i * 41) % Math.max(1, height - horizon - 6));
       rect(x, y, 1 + (i % 3), 1, i % 4 ? palette.lane : palette.edge);
     }
-    for (const post of [25, 50, 75, 100]) {
-      const x = xAt(post);
+    for (const post of fight.posts) {
+      const x = xAt(post / fight.maxMetres);
+      const sign = String(post).length * 4 + 5;
       rect(x, horizon - 7, 1, 7, palette.text);
-      rect(x - 6, horizon - 14, 13, 7, palette.trees);
+      rect(x - sign / 2, horizon - 14, sign, 7, palette.trees);
       drawNumber(rect, post, x, horizon - 13, palette.text);
       for (let y = horizon + 3; y < height; y += 6) rect(x, y, 1, 2, palette.edge);
     }
@@ -213,9 +287,8 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
     lanes.forEach((lane, index) => {
       const color = shades[index] ?? '#ffffff';
       const y = yOf(index);
-      const x = xAt(metres);
-      const { id } = lane.fighter;
-      const muzzle = left() + (MUZZLE[id] ?? 18);
+      const x = xAt(place);
+      const muzzle = left() + MUZZLE[lane.gun];
 
       const standing = lane.down === null ? 1 : Math.max(0.12, 1 - Math.max(0, lane.down) / 160);
       const shaken = lane.sinceHit < 60 ? 1 : 0;
@@ -225,22 +298,27 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
           rect,
           x,
           y - 31,
-          Math.max(0, 1 - (lane.hits * lane.attack.damage) / HEALTH),
+          Math.max(0, 1 - (lane.hits * lane.attack.perHit) / fight.health),
           color,
         );
       }
 
-      const recoil = lane.sinceShot < 70 ? 2 : lane.sinceShot < 140 ? 1 : 0;
-      drawShooter(rect, left(), y, id, color, recoil);
+      const sinceShot = lane.sinceShot / lane.pace;
+      const recoil = sinceShot < 70 ? 2 : sinceShot < 140 ? 1 : 0;
+      drawShooter(rect, left(), y, lane.gun, color, recoil);
       drawSandbags(rect, left() + 6, y + 2);
-      if (lane.sinceShot < 90) {
-        drawFlash(rect, muzzle, y - 14, Math.floor(lane.sinceShot / 30));
+      if (sinceShot < 90) {
+        drawFlash(rect, muzzle, y - 14, Math.floor(sinceShot / 30));
       }
       for (const age of lane.tracers) {
         const front = muzzle + ((x - 5 - muzzle) * age) / FLIGHT_MS;
         const length = Math.min(16, front - muzzle);
-        rect(front - length, y - 14, length, 1, color);
-        rect(front - length / 2, y - 14, length / 2, 1, '#ffffff');
+        const spread = lane.pellets > 1 ? [-1, 0, 1] : [0];
+        for (const side of spread) {
+          const at = y - 14 + side * (1 + (age / FLIGHT_MS) * 3);
+          rect(front - length, at, length, 1, color);
+          rect(front - length / 2, at, length / 2, 1, '#ffffff');
+        }
       }
     });
 
@@ -252,6 +330,8 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
     }
   }
 
+  start(true);
+
   return {
     start,
     step,
@@ -259,11 +339,12 @@ export function createScene({ canvas, colors, onKill, onStart }: Options) {
     /** Fits the picture to the space it has. */
     resize(nextTheme: Theme) {
       const box = canvas.getBoundingClientRect();
-      const pixel = box.width < 700 ? 2 : box.width < 1100 ? 3 : box.width < 1800 ? 4 : 5;
+      const usual = box.width < 700 ? 2 : box.width < 1100 ? 3 : box.width < 1800 ? 4 : 5;
+      const pixel = options.pixel ?? usual;
       theme = nextTheme;
       width = Math.max(1, Math.ceil(box.width / pixel));
       height = Math.max(1, Math.ceil(box.height / pixel));
-      horizon = Math.round(height - Math.min(height * 0.49, 126));
+      horizon = Math.round(height - ground(height));
       canvas.width = width;
       canvas.height = height;
       scenery = paintScenery(width, horizon, theme);

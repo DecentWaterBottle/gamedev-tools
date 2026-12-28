@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) =>
       }
     : {
         base: '/weapon-lab/',
+        // The landing page's dev server passes /weapon-lab/ on to this port.
+        server: { port: 5174, strictPort: true },
         plugins: [react()],
         build: { license: { fileName: 'licences.md' } },
       },

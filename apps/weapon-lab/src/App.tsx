@@ -1,7 +1,7 @@
-import { loadText, saveText } from '@gamedev-tools/platform';
-import { AppBar, Button, Footer, useTheme, type Theme } from '@gamedev-tools/ui';
+import { homeUrl, loadText, saveText } from '@gamedev-tools/platform';
+import { AppBar, Button, Footer, SITE_URL, useTheme, type Theme } from '@gamedev-tools/ui';
 import { useState } from 'react';
-import { dismissUndo, resetTo, undo } from './state/changes.ts';
+import { dismissUndo, renameProject, resetTo, undo } from './state/changes.ts';
 import { sample } from './state/files.ts';
 import { useLab } from './state/useLab.ts';
 import { ComparePane } from './view/ComparePane.tsx';
@@ -32,7 +32,11 @@ export function App() {
     <div className="ui">
       <AppBar
         tool="Weapon Lab"
+        home={homeUrl(SITE_URL)}
         project={lab.project.name}
+        onProjectChange={(name) => {
+          update((current) => renameProject(current, name));
+        }}
         theme={theme}
         onThemeChange={(next) => {
           setTheme(next);

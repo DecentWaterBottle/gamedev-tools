@@ -1,4 +1,5 @@
 import type { Rect } from './draw.ts';
+import { drawGun, type GunId } from './guns.ts';
 
 const STEEL = '#c3c9d1';
 const STEEL_DARK = '#7f8894';
@@ -7,21 +8,12 @@ const SKIN = '#e9b48c';
 const CLOTH = '#6f7a5b';
 const CLOTH_DARK = '#4e5740';
 
-export type GunId = 'compact-smg' | 'carbine' | 'marksman';
-
-/** Distance from the middle of the shooter to the end of the barrel. */
-export const MUZZLE: Readonly<Record<string, number>> = {
-  'compact-smg': 14,
-  carbine: 19,
-  marksman: 24,
-};
-
 /** A shooter facing right. x is the middle and y is the ground. */
 export function drawShooter(
   rect: Rect,
   x: number,
   y: number,
-  gun: string,
+  gun: GunId,
   color: string,
   recoil: number,
 ) {
@@ -48,30 +40,6 @@ export function drawShooter(
   rect(bx - 1, y - 13, 6, 2, CLOTH_DARK);
   rect(bx + 5, y - 12, 2, 2, SKIN);
   rect(bx + 9, y - 12, 2, 2, SKIN);
-}
-
-function drawGun(rect: Rect, x: number, y: number, gun: string) {
-  rect(x - 2, y, 4, 2, DARK);
-  if (gun === 'compact-smg') {
-    rect(x + 2, y - 1, 8, 3, STEEL);
-    rect(x + 2, y + 1, 8, 1, STEEL_DARK);
-    rect(x + 10, y, 3, 1, STEEL_DARK);
-    rect(x + 7, y + 2, 2, 5, DARK);
-    rect(x + 4, y - 2, 2, 1, DARK);
-    return;
-  }
-  const long = gun === 'marksman';
-  rect(x + 2, y - 1, long ? 12 : 10, 3, STEEL);
-  rect(x + 2, y + 1, long ? 12 : 10, 1, STEEL_DARK);
-  rect(x + (long ? 14 : 12), y, long ? 9 : 6, 1, STEEL_DARK);
-  rect(x + 6, y + 2, 2, long ? 3 : 4, DARK);
-  if (long) {
-    rect(x + 4, y - 4, 7, 2, DARK);
-    rect(x + 6, y - 2, 1, 1, DARK);
-    rect(x + 10, y - 4, 1, 2, '#7fd4ff');
-  } else {
-    rect(x + 5, y - 2, 3, 1, DARK);
-  }
 }
 
 /** A low wall to shoot over, just in front of a shooter. */

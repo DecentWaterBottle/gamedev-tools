@@ -22,7 +22,7 @@ export function drawHills(canvas: HTMLCanvasElement, theme: Theme, colors: reado
   rect(0, horizon, width, GROUND, PALETTES[theme].ground);
   rect(0, horizon, width, 1, PALETTES[theme].edge);
 
-  const guns = ['compact-smg', 'carbine', 'marksman'];
+  const guns = ['smg', 'rifle', 'marksman'] as const;
   guns.forEach((gun, i) => {
     const color = colors[i] ?? '#ffffff';
     drawShooter(rect, width * 0.1 + i * 26, height - 6, gun, color, 0);

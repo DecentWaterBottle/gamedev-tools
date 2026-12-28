@@ -1,10 +1,14 @@
+import type { ReactNode } from 'react';
 import { ColorKey } from './Pane.tsx';
 
 interface EntityRowProps {
   name: string;
   /** What kind of thing it is, such as "SMG". */
   type?: string;
-  color: string;
+  /** Its colour on the chart. Not needed with an `icon`. */
+  color?: string;
+  /** A small drawing in its chart colour, shown instead of the colour square. */
+  icon?: ReactNode;
   /** Whether it is on the chart. */
   shown: boolean;
   onShownChange: (shown: boolean) => void;
@@ -20,6 +24,7 @@ export function EntityRow({
   name,
   type,
   color,
+  icon,
   shown,
   onShownChange,
   showDisabled = false,
@@ -37,7 +42,7 @@ export function EntityRow({
           onShownChange(event.target.checked);
         }}
       />
-      <ColorKey color={color} />
+      {icon ?? (color !== undefined && <ColorKey color={color} />)}
       <button type="button" aria-pressed={selected} onClick={onSelect}>
         <strong>{name}</strong>
         {type !== undefined && <span className="ui-note">{type}</span>}

@@ -13,6 +13,7 @@ import {
 import { LONGEST_RANGE, SHORTEST_RANGE } from '../state/view.ts';
 import { headline } from '../text.ts';
 import { Comparison } from './Comparison.tsx';
+import { FiringRange } from './FiringRange.tsx';
 import { RangeChart } from './RangeChart.tsx';
 
 const NO_ARMOUR = '';
@@ -123,6 +124,7 @@ export function ComparePane({ lab, update }: { lab: Lab; update: Update }) {
               update((l) => (l.view.metres === metres ? l : changeView(l, { metres })));
             }}
           />
+          {entries.length > 0 && <FiringRange lab={lab} entries={entries} />}
           <Comparison lab={lab} entries={entries} metric={metric} />
         </div>
       </Pane>

@@ -14,10 +14,10 @@ You need Node 24 or newer and [pnpm](https://pnpm.io/installation).
 
 ```sh
 pnpm install
+pnpm dev         # the whole site at http://localhost:5173, updating as you edit
+
 pnpm run check   # everything CI runs: formatting, lint, types, tests, build
 pnpm run format  # fix formatting
-
-pnpm --filter @gamedev-tools/weapon-lab dev  # work on one tool
 ```
 
 Every push to `main` that passes the checks is published to the site.

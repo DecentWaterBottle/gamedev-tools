@@ -41,6 +41,9 @@ export function setMaxMetres(lab: Lab, maxMetres: number): Lab {
   return changeView(lab, { maxMetres, metres: Math.min(lab.view.metres, maxMetres) });
 }
 
+export const renameProject = (lab: Lab, name: string): Lab =>
+  withProject(lab, { ...lab.project, name });
+
 // Weapons
 
 function freeId(name: string, fallback: string, used: readonly string[]): string {

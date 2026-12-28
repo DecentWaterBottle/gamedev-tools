@@ -1,8 +1,10 @@
+import { gunFor } from '@gamedev-tools/pixel';
 import { Button, EntityRow, Pane, seriesColor } from '@gamedev-tools/ui';
 import { useState } from 'react';
 import { addWeapon, changeView, deleteWeapon } from '../state/changes.ts';
 import { selectedWeapon, weaponsOf, type Lab, type Update } from '../state/lab.ts';
 import { PRESETS } from '../state/presets.ts';
+import { GunIcon } from './GunIcon.tsx';
 import { hide, MAX_SHOWN, show } from '../state/view.ts';
 
 /** Grey when all the chart colours are taken. */
@@ -30,7 +32,9 @@ export function WeaponsPane({ lab, update }: { lab: Lab; update: Update }) {
                   key={id}
                   name={name}
                   {...(weapon.archetype === undefined ? {} : { type: weapon.archetype })}
-                  color={weaponColor(lab, id)}
+                  icon={
+                    <GunIcon gun={gunFor(weapon.archetype, name)} color={weaponColor(lab, id)} />
+                  }
                   shown={shown}
                   showDisabled={full && !shown}
                   onShownChange={(on) => {

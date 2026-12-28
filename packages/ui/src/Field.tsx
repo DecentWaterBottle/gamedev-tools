@@ -26,28 +26,59 @@ interface TextFieldProps extends FieldProps {
 /** Text that updates as people type. Leaving a required field empty brings back its last value. */
 export function TextField({ label, info, value, onChange, optional = false }: TextFieldProps) {
   const id = useId();
-  const [cleared, setCleared] = useState(false);
   return (
     <div className="ui-field">
       <FieldLabel id={id} label={label} info={info} />
-      <input
+      <TextInput
         id={id}
         className="ui-input"
-        type="text"
-        maxLength={100}
-        value={cleared ? '' : value}
-        aria-invalid={cleared}
-        onChange={(event) => {
-          const text = event.target.value;
-          const missing = !optional && text === '';
-          setCleared(missing);
-          if (!missing) onChange(text);
-        }}
-        onBlur={() => {
-          setCleared(false);
-        }}
+        value={value}
+        onChange={onChange}
+        optional={optional}
       />
     </div>
+  );
+}
+
+interface TextInputProps {
+  id?: string;
+  className: string;
+  /** Needed when there is no visible label. */
+  label?: string;
+  value: string;
+  onChange: (value: string) => void;
+  optional?: boolean;
+}
+
+/** The box inside a `TextField`, for places that have no room for a label. */
+export function TextInput({
+  id,
+  className,
+  label,
+  value,
+  onChange,
+  optional = false,
+}: TextInputProps) {
+  const [cleared, setCleared] = useState(false);
+  return (
+    <input
+      id={id}
+      className={className}
+      type="text"
+      aria-label={label}
+      maxLength={100}
+      value={cleared ? '' : value}
+      aria-invalid={cleared}
+      onChange={(event) => {
+        const text = event.target.value;
+        const missing = !optional && text === '';
+        setCleared(missing);
+        if (!missing) onChange(text);
+      }}
+      onBlur={() => {
+        setCleared(false);
+      }}
+    />
   );
 }
 

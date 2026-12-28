@@ -13,6 +13,7 @@ import {
   movePoint,
   openProject,
   removeLastPoint,
+  renameProject,
   renameWeapon,
   resetTo,
   setArchetype,
@@ -46,6 +47,13 @@ function withWeapons(count: number): Lab {
   while (weaponsOf(state.project).length < count) state = addWeapon(state, weapon, 'Gun');
   return state;
 }
+
+it('renames the project and its file', () => {
+  const state = renameProject(lab(), 'My Game: Alpha');
+  expect(state.project.name).toBe('My Game: Alpha');
+  expect(fileName(state.project)).toBe('my-game-alpha.json');
+  expectValid(state);
+});
 
 describe('weapons', () => {
   it.each(PRESETS)('adds a $label', ({ weapon }) => {
