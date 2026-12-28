@@ -14,6 +14,7 @@ const id = () =>
 export const ItemId = id().brand<'ItemId'>();
 export const BodyPartId = id().brand<'BodyPartId'>();
 export const ArmourClassId = id().brand<'ArmourClassId'>();
+export const LootTableId = id().brand<'LootTableId'>();
 
 const name = z.string().min(1).max(200);
 const fraction = z.number().min(0).max(1);
@@ -99,9 +100,52 @@ export const Item = z.looseObject({
   name,
   description: z.string().optional(),
   tags: z.array(z.string().min(1)).optional(),
+  /** Name of a built-in drawing, such as "medkit". Tools treat it like a weapon's `icon`. */
+  icon: z.string().min(1).optional(),
+  /** Such as "common" or "rare". Tools treat one they don't know as "common". */
+  rarity: z.string().min(1).optional(),
   /** Present when the item is a weapon. */
   weapon: WeaponStats.optional(),
 });
+
+export const LootEntry = z
+  .looseObject({
+    id: z.string().min(1),
+    /** What drops: an item, or another loot table to open. Exactly one of the two. */
+    itemId: ItemId.optional(),
+    tableId: LootTableId.optional(),
+    /** Drops every time, on top of the picks. Its weight is then not used. */
+    always: z.boolean(),
+    /** How often a pick gives this, compared with the table's other weights. */
+    weight: notNegative,
+    min: z.int().positive(),
+    max: z.int().positive(),
+  })
+  .refine((entry) => (entry.itemId === undefined) !== (entry.tableId === undefined), {
+    error: 'An entry needs either an itemId or a tableId',
+  })
+  .refine((entry) => entry.min <= entry.max, {
+    error: 'min cannot be higher than max',
+    path: ['min'],
+  });
+
+export const LootTable = z
+  .looseObject({
+    id: LootTableId,
+    name,
+    /** Name of a built-in drawing, such as "chest". Tools treat it like a weapon's `icon`. */
+    icon: z.string().min(1).optional(),
+    /** How many times something is picked by weight. Each pick can give the same thing again. */
+    picksMin: z.int().min(0),
+    picksMax: z.int().min(0),
+    /** The weight of a pick giving nothing. */
+    nothingWeight: notNegative,
+    entries: z.array(LootEntry),
+  })
+  .refine((table) => table.picksMin <= table.picksMax, {
+    error: 'picksMin cannot be higher than picksMax',
+    path: ['picksMin'],
+  });
 
 /** How values are shown. Stored values are always metres, seconds and rounds per minute. */
 export const DisplayUnits = z.looseObject({
@@ -125,6 +169,7 @@ export const Project = z
     displayUnits: DisplayUnits.optional(),
     items: z.array(Item),
     damageModel: DamageModel.optional(),
+    lootTables: z.array(LootTable).optional(),
   })
   .refine((project) => project.minReaderVersion <= project.formatVersion, {
     error: 'minReaderVersion cannot be higher than formatVersion',
@@ -134,6 +179,7 @@ export const Project = z
 export type ItemId = z.infer<typeof ItemId>;
 export type BodyPartId = z.infer<typeof BodyPartId>;
 export type ArmourClassId = z.infer<typeof ArmourClassId>;
+export type LootTableId = z.infer<typeof LootTableId>;
 /** A falloff or penetration curve. */
 export type Curve = z.infer<typeof FalloffCurve>;
 export type BodyPart = z.infer<typeof BodyPart>;
@@ -141,5 +187,7 @@ export type ArmourClass = z.infer<typeof ArmourClass>;
 export type DamageModel = z.infer<typeof DamageModel>;
 export type WeaponStats = z.infer<typeof WeaponStats>;
 export type Item = z.infer<typeof Item>;
+export type LootEntry = z.infer<typeof LootEntry>;
+export type LootTable = z.infer<typeof LootTable>;
 export type DisplayUnits = z.infer<typeof DisplayUnits>;
 export type Project = z.infer<typeof Project>;

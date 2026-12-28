@@ -80,6 +80,18 @@ export function parseProject(text: string): LoadResult {
   return loadProject(raw);
 }
 
+const MAX_LISTED = 3;
+
+/** What is wrong with a file, for the person who opened it. */
+export function explainFailure(result: Extract<LoadResult, { ok: false }>): string {
+  if (result.reason !== 'invalid') return result.message;
+  const listed = result.issues
+    .slice(0, MAX_LISTED)
+    .map(({ path, message }) => `${path.map(String).join('.')}: ${message}`);
+  const more = result.issues.length - listed.length;
+  return [result.message, ...listed, ...(more > 0 ? [`and ${String(more)} more`] : [])].join('\n');
+}
+
 /** An empty project in the current format version. */
 export function createProject(name: string): Project {
   return {

@@ -1,46 +1,9 @@
-import { createScene, createShip, type Cargo, type Theme } from '@gamedev-tools/pixel';
+import { createScene, createShip, type Cargo } from '@gamedev-tools/pixel';
 import { finishDate } from '@gamedev-tools/scope-cutter/plan';
 import { fightAt, FIGHTERS } from './duel.ts';
+import { lootTablesCard, lootTablesDemo } from './loot.ts';
 import { element } from './page.ts';
-
-const root = document.documentElement;
-const theme = (): Theme => (root.dataset.theme === 'dark' ? 'dark' : 'light');
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const cssColor = (name: string) => getComputedStyle(root).getPropertyValue(name);
-
-interface Picture {
-  step: (ms: number) => void;
-  draw: () => void;
-  resize: (theme: Theme) => void;
-}
-
-/** Draws a picture at the right size, and moves it while it is on screen. */
-function show(canvas: HTMLCanvasElement, picture: Picture, every?: (ms: number) => void) {
-  const fit = () => {
-    picture.resize(theme());
-  };
-  new ResizeObserver(fit).observe(canvas);
-  new MutationObserver(fit).observe(root, { attributeFilter: ['data-theme'] });
-  let visible = false;
-  let last = 0;
-  const frame = (now: number) => {
-    if (!visible) return;
-    const ms = Math.min(50, now - last);
-    last = now;
-    every?.(ms);
-    picture.step(ms);
-    picture.draw();
-    requestAnimationFrame(frame);
-  };
-  new IntersectionObserver(([entry]) => {
-    const before = visible;
-    visible = entry?.isIntersecting === true && !calm.matches;
-    if (visible && !before) {
-      last = performance.now();
-      requestAnimationFrame(frame);
-    }
-  }).observe(canvas);
-}
+import { calm, cssColor, show, type Picture } from './show.ts';
 
 /** The Weapon Lab card shows each of the weapons in turn. */
 function weaponLabCard() {
@@ -179,4 +142,6 @@ export function startTools() {
   weaponLabCard();
   scopeCutterCard();
   scopeCutterDemo();
+  lootTablesCard();
+  lootTablesDemo();
 }

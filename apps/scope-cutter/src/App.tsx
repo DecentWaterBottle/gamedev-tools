@@ -141,6 +141,7 @@ export function App() {
               <li>
                 Drag the line up until you like the date, or set a target date and move it to fit.
               </li>
+              <li>Tick features off as you finish them.</li>
             </ol>
           ),
           readingTheResults: (
@@ -157,7 +158,8 @@ export function App() {
           ),
           howItIsWorkedOut: (
             <p>
-              The hours above the line, divided by your hours a week, counted in days from today.
+              The hours above the line that aren&apos;t done, divided by your hours a week, counted
+              in days from today. If a feature is half done, lower its hours to what is left.
             </p>
           ),
           wordsExplained: (

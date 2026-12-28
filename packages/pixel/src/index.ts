@@ -1,7 +1,10 @@
 export { drawBanner } from './banner.ts';
+export { CONTAINERS, containerOf, drawContainer, type Container } from './containers.ts';
+export { createCrate, type Drop } from './crate.ts';
 export { drawNumber, rectOn, type Rect } from './draw.ts';
 export { drawGun, gunFor, gunOf, GUNS, type GunId } from './guns.ts';
 export { drawHills } from './hills.ts';
+export { drawItem, isItemIcon, ITEM_ICONS, itemWidth } from './items.ts';
 export { createScene, type Attack, type Fight, type Scene } from './scene.ts';
 export { createShip, type Cargo } from './ship.ts';
 export { PALETTES, paintScenery, type Scenery, type Theme } from './scenery.ts';

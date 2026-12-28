@@ -15,6 +15,7 @@ export interface Feature {
   name: string;
   hours: number;
   importance: Importance;
+  done?: boolean | undefined;
 }
 
 export interface Plan {
@@ -80,6 +81,10 @@ export function setTarget(plan: Plan, date: string): Plan {
 export const hoursOf = (features: readonly Feature[]): number =>
   features.reduce((sum, { hours }) => sum + hours, 0);
 
+/** Finished features take no more time. */
+export const hoursLeft = (features: readonly Feature[]): number =>
+  hoursOf(features.filter(({ done }) => !done));
+
 export const keptOf = ({ features, kept }: Plan): readonly Feature[] => features.slice(0, kept);
 
 // Dates are days in the user's own time zone, at midnight.
@@ -114,7 +119,7 @@ export function finishDate(hours: number, hoursPerWeek: number, today: Date): Da
 
 /** For each feature, when it is finished if everything above it is built first. */
 export const finishDates = ({ features, hoursPerWeek }: Plan, today: Date): Date[] =>
-  features.map((_, i) => finishDate(hoursOf(features.slice(0, i + 1)), hoursPerWeek, today));
+  features.map((_, i) => finishDate(hoursLeft(features.slice(0, i + 1)), hoursPerWeek, today));
 
 export interface TargetCheck {
   /** Days left over. Below 0 when the plan is late. */
@@ -133,11 +138,11 @@ export function checkTarget(plan: Plan, today: Date): TargetCheck | null {
   const target = parseDay(plan.targetDate);
   const days = daysBetween(today, target);
   if (days <= 0) return null;
-  const hours = hoursOf(keptOf(plan));
+  const hours = hoursLeft(keptOf(plan));
   const pace = Math.ceil((hours * 7) / days - 1e-9);
   const dates = finishDates(plan, today);
   const firstOut = plan.features.findIndex(
-    ({ importance }, i) => importance === 'wont' || (dates[i] ?? target) > target,
+    ({ importance, done }, i) => !done && (importance === 'wont' || (dates[i] ?? target) > target),
   );
   return {
     spareDays: daysBetween(finishDate(hours, plan.hoursPerWeek, today), target),

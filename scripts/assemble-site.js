@@ -2,6 +2,7 @@
 // at its own path. Run it after `pnpm run build`.
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SITE_URL } from '../packages/ui/src/brand.ts';
 
 const root = join(import.meta.dirname, '..');
 const site = join(root, 'dist');
@@ -28,6 +29,21 @@ writeFileSync(
       .filter((file) => existsSync(file))
       .map((file) => readFileSync(file, 'utf8')),
   ].join('\n\n---\n\n'),
+);
+
+// Tells search engines which pages there are.
+const pages = apps.map((app) => (app === 'hub' ? `${SITE_URL}/` : `${SITE_URL}/${app}/`));
+writeFileSync(
+  join(site, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map((page) => `  <url><loc>${page}</loc></url>`).join('\n')}
+</urlset>
+`,
+);
+writeFileSync(
+  join(site, 'robots.txt'),
+  `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
 );
 
 console.log(`Assembled ${apps.join(', ')} into dist/`);

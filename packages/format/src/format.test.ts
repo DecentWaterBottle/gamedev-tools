@@ -49,7 +49,7 @@ describe('loading', () => {
 
   it('keeps fields it does not know, at every level', () => {
     const file = edited((f) => {
-      f.lootTables = [{ id: 'crate', entries: [] }];
+      f.recipes = [{ id: 'crate', entries: [] }];
       Object.assign(first(f.items), { icon: 'carbine.png' });
       Object.assign(weaponOf(f), { recoil: 3 });
       Object.assign(first(weaponOf(f).falloff.points), { note: 'x' });
@@ -208,6 +208,63 @@ describe('checkProject', () => {
     expect(
       check((f) => (first(f.damageModel.armourClasses).protects = ['torso', 'torso'])),
     ).toEqual([['duplicate-id', 'damageModel.armourClasses.0.protects.1']]);
+  });
+
+  describe('loot tables', () => {
+    const entry = (id: string, drops: object) => ({
+      id,
+      ...drops,
+      always: false,
+      weight: 1,
+      min: 1,
+      max: 1,
+    });
+    const table = (id: string, ...entries: object[]) => ({
+      id,
+      name: id,
+      picksMin: 1,
+      picksMax: 1,
+      nothingWeight: 0,
+      entries,
+    });
+    const problems = (...lootTables: object[]) => check((f) => (f.lootTables = lootTables));
+
+    it('accepts tables inside tables', () => {
+      expect(
+        problems(
+          table('a', entry('1', { tableId: 'b' }), entry('2', { tableId: 'c' })),
+          table('b', entry('1', { tableId: 'c' })),
+          table('c'),
+        ),
+      ).toEqual([]);
+    });
+
+    it('finds missing items and tables, and repeated IDs', () => {
+      expect(
+        problems(
+          table('a', entry('1', { itemId: 'no' }), entry('1', { tableId: 'no' })),
+          table('a'),
+        ),
+      ).toEqual([
+        ['duplicate-id', 'lootTables.1.id'],
+        ['duplicate-id', 'lootTables.0.entries.1.id'],
+        ['missing-reference', 'lootTables.0.entries.0.itemId'],
+        ['missing-reference', 'lootTables.0.entries.1.tableId'],
+      ]);
+    });
+
+    it('finds tables that open themselves', () => {
+      expect(
+        problems(
+          table('a', entry('1', { tableId: 'b' })),
+          table('b', entry('1', { tableId: 'a' })),
+          table('c', entry('1', { tableId: 'a' })),
+        ),
+      ).toEqual([
+        ['endless-loop', 'lootTables.0'],
+        ['endless-loop', 'lootTables.1'],
+      ]);
+    });
   });
 
   it('warns about likely typos', () => {

@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { BRAND_NAME, REPO_URL, SITE_URL } from '../../packages/ui/src/brand.ts';
+import { searchTags } from '../../packages/ui/src/searchTags.ts';
 
 export default defineConfig({
   plugins: [
@@ -12,6 +13,7 @@ export default defineConfig({
           .replaceAll('%REPO%', REPO_URL)
           .replaceAll('%SITE%', SITE_URL),
     },
+    searchTags(),
   ],
   server: {
     port: 5173,
@@ -20,6 +22,7 @@ export default defineConfig({
     proxy: {
       '/weapon-lab/': { target: 'http://localhost:5174', ws: true },
       '/scope-cutter/': { target: 'http://localhost:5175', ws: true },
+      '/loot-tables/': { target: 'http://localhost:5177', ws: true },
     },
   },
   build: {

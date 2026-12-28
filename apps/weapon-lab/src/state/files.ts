@@ -1,5 +1,11 @@
 import type { SeriesSlot } from '@gamedev-tools/ui';
-import { checkProject, loadProject, parseProject, type LoadResult } from '@gamedev-tools/format';
+import {
+  checkProject,
+  explainFailure,
+  loadProject,
+  parseProject,
+  type LoadResult,
+} from '@gamedev-tools/format';
 import example from '@gamedev-tools/format/example.json';
 import { withColours } from './colours.ts';
 import { isWeapon, weaponsOf, type LabProject, type Snapshot } from './lab.ts';
@@ -27,21 +33,10 @@ export function sample(): Snapshot {
 
 export type OpenResult = { ok: true; project: LabProject } | { ok: false; message: string };
 
-const MAX_LISTED = 3;
-
-function explain(result: Extract<LoadResult, { ok: false }>): string {
-  if (result.reason !== 'invalid') return result.message;
-  const listed = result.issues
-    .slice(0, MAX_LISTED)
-    .map(({ path, message }) => `${path.map(String).join('.')}: ${message}`);
-  const more = result.issues.length - listed.length;
-  return [result.message, ...listed, ...(more > 0 ? [`and ${String(more)} more`] : [])].join('\n');
-}
-
 type EarlierColours = Readonly<Record<string, SeriesSlot>>;
 
 function forLab(result: LoadResult, earlier?: EarlierColours): OpenResult {
-  if (!result.ok) return { ok: false, message: explain(result) };
+  if (!result.ok) return { ok: false, message: explainFailure(result) };
   const { project } = result;
   if (weaponsOf(project).length === 0) {
     return { ok: false, message: 'This project has no weapons.' };

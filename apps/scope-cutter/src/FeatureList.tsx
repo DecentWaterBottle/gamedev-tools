@@ -105,6 +105,7 @@ export function FeatureList({ plan, today, onChange, onDelete }: FeatureListProp
   return (
     <Pane title="Features" note="Drag the line, or a feature, to change what ships">
       <div className="features-head" aria-hidden="true">
+        <span>Done</span>
         <span>Name</span>
         <span>Importance</span>
         <span>Hours</span>
@@ -116,8 +117,9 @@ export function FeatureList({ plan, today, onChange, onDelete }: FeatureListProp
           const className = [
             row ? 'feature' : 'cut-line',
             index > plan.kept && 'cut',
+            row?.done && 'done',
             dragging === id && 'held',
-            index < plan.kept && target && (dates[index] ?? today) > target && 'late',
+            index < plan.kept && !row?.done && target && (dates[index] ?? today) > target && 'late',
           ]
             .filter(Boolean)
             .join(' ');
@@ -139,6 +141,16 @@ export function FeatureList({ plan, today, onChange, onDelete }: FeatureListProp
               <ColorKey
                 color={IMPORTANCE.find((level) => level.id === row.importance)?.color ?? ''}
               />
+              <label className="tick">
+                <input
+                  type="checkbox"
+                  aria-label={`${row.name} is done`}
+                  checked={row.done ?? false}
+                  onChange={(event) => {
+                    change({ done: event.target.checked });
+                  }}
+                />
+              </label>
               <TextInput
                 className="ui-input name"
                 label="Name"
@@ -170,9 +182,13 @@ export function FeatureList({ plan, today, onChange, onDelete }: FeatureListProp
                   change({ hours });
                 }}
               />
-              <time dateTime={dayOf(date)} title={longDate(date)}>
-                {shortDate(date)}
-              </time>
+              {row.done ? (
+                <span className="finished">Done</span>
+              ) : (
+                <time dateTime={dayOf(date)} title={longDate(date)}>
+                  {shortDate(date)}
+                </time>
+              )}
               <button
                 type="button"
                 className="remove"

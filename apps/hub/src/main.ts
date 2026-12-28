@@ -4,6 +4,7 @@ import { startDemo } from './demo.ts';
 import { createScene, drawHills, type Theme } from '@gamedev-tools/pixel';
 import { attack, fightAt, FIGHTERS } from './duel.ts';
 import { drawIcons } from './icons.ts';
+import { startInside } from './inside.ts';
 import { element } from './page.ts';
 import { startTools } from './tools.ts';
 
@@ -145,4 +146,5 @@ showTheme();
 showPlaying();
 run();
 startDemo();
+startInside();
 startTools();

@@ -1,6 +1,6 @@
 {
   "format": "gamedev-project",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "minReaderVersion": 0,
   "name": "Example shooter",
   "displayUnits": {

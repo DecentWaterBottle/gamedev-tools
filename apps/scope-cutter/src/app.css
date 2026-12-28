@@ -47,6 +47,26 @@ body {
 .result .ui-finding + p {
   margin-top: 6px;
 }
+progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin: 14px 0 6px;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: var(--line);
+  overflow: hidden;
+  appearance: none;
+}
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+progress::-webkit-progress-value {
+  background: var(--ink);
+}
+progress::-moz-progress-bar {
+  background: var(--ink);
+}
 .pace input {
   display: block;
 }
@@ -75,7 +95,7 @@ body {
 /* Features */
 .features,
 .features-head {
-  --columns: 32px 14px minmax(120px, 1fr) 112px 92px 104px 44px;
+  --columns: 32px 14px 36px minmax(120px, 1fr) 112px 92px 104px 44px;
 }
 .features-head {
   display: grid;
@@ -87,6 +107,8 @@ body {
 }
 .features-head span:first-child {
   grid-column: 3;
+}
+.features-head span:nth-child(2) {
   padding-left: 11px;
 }
 .ui .importance {
@@ -112,6 +134,23 @@ body {
   grid-template-columns: var(--columns);
   align-items: center;
   gap: 10px;
+}
+.tick {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  cursor: pointer;
+}
+.tick input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: inherit;
+}
+.feature.done:not(.cut) .name,
+.finished {
+  color: var(--ink-muted);
 }
 .feature .name:not(:hover, :focus) {
   border-color: transparent;
@@ -208,7 +247,10 @@ body {
   .feature input[type='number'] {
     grid-area: 2 / 4;
   }
-  .feature time {
+  .feature .tick {
+    grid-area: 2 / 1 / auto / 3;
+  }
+  .feature :is(time, .finished) {
     grid-area: 3 / 3 / auto / 6;
   }
   .feature time::before {

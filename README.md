@@ -7,6 +7,8 @@ Free, open-source browser tools for game developers. They run at
   across range and armour.
 - [Scope Cutter](https://tools.jackcarter.dev/scope-cutter/): cut features and see when your game can
   ship.
+- [Loot Tables](https://tools.jackcarter.dev/loot-tables/): set what crates and enemies drop, and see
+  how long rare items take to find.
 
 **Status:** early development. The project file format can still change.
 

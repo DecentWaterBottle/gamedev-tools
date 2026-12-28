@@ -14,10 +14,17 @@ describe('files', () => {
     expect(openText(toText(value))).toEqual({ ok: true, plan: value });
   });
 
+  it('keeps what is done, and opens files from before that', () => {
+    const [first, ...rest] = SAMPLE.features;
+    const started = { ...SAMPLE, features: first ? [{ ...first, done: true }, ...rest] : [] };
+    expect(openText(toText(started))).toEqual({ ok: true, plan: started });
+    expect(openText(edited({ formatVersion: 1 }))).toEqual({ ok: true, plan });
+  });
+
   it.each([
     ['{ oops', 'This file is not valid JSON.'],
     ['{"format":"gamedev-project"}', 'This is not a Scope Cutter file.'],
-    [edited({ formatVersion: 2 }), 'newer version'],
+    [edited({ formatVersion: 3 }), 'newer version'],
     [edited({ hoursPerWeek: 0 }), 'hoursPerWeek'],
     [edited({ kept: 11 }), 'kept: The line is below the last feature'],
     [edited({ targetDate: '2027-02-30' }), 'targetDate'],

@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { searchTags } from '../../packages/ui/src/searchTags.ts';
 
 export default defineConfig(({ mode }) =>
   mode === 'artifact'
@@ -13,7 +14,7 @@ export default defineConfig(({ mode }) =>
         base: '/weapon-lab/',
         // The landing page's dev server passes /weapon-lab/ on to this port.
         server: { port: 5174, strictPort: true },
-        plugins: [react()],
+        plugins: [react(), searchTags('weapon-lab')],
         build: { license: { fileName: 'licences.md' } },
       },
 );

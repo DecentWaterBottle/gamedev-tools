@@ -4,6 +4,7 @@ import {
   checkTarget,
   dayOf,
   finishDate,
+  hoursLeft,
   hoursOf,
   keptOf,
   MOST_HOURS_A_WEEK,
@@ -26,7 +27,10 @@ export function ShipDate(props: ShipDateProps) {
   const { plan, today, onHoursPerWeek } = props;
   const { features, kept, hoursPerWeek } = plan;
   const cut = features.slice(kept);
-  const hours = hoursOf(keptOf(plan));
+  const shipping = keptOf(plan);
+  const hours = hoursLeft(shipping);
+  const total = hoursOf(shipping);
+  const ready = kept > 0 && shipping.every(({ done }) => done);
   const musts = cut.filter(({ importance }) => importance === 'must').length;
 
   return (
@@ -37,12 +41,23 @@ export function ShipDate(props: ShipDateProps) {
           <p className="ui-finding">
             {kept === 0
               ? 'Nothing to ship'
-              : `Ships ${longDate(finishDate(hours, hoursPerWeek, today))}`}
+              : ready
+                ? 'Ready to ship'
+                : `Ships ${longDate(finishDate(hours, hoursPerWeek, today))}`}
           </p>
-          {kept > 0 && (
+          {kept > 0 && !ready && (
             <p>
-              {hoursText(hours)} of work, {weeksText(hours / hoursPerWeek)} from today
+              {hoursText(hours)} {hours < total ? 'left' : 'of work'},{' '}
+              {weeksText(hours / hoursPerWeek)} from today
             </p>
+          )}
+          {hours < total && (
+            <>
+              <progress max={total} value={total - hours} aria-hidden="true" />
+              <p>
+                {total - hours} of {hoursText(total)} done
+              </p>
+            </>
           )}
         </div>
         <Target {...props} />
@@ -61,10 +76,10 @@ export function ShipDate(props: ShipDateProps) {
             }}
           />
         </label>
-        {cut.length > 0 && (
+        {hoursLeft(cut) > 0 && (
           <p>
-            Cutting {featuresText(cut.length)} saves{' '}
-            <strong>{weeksText(hoursOf(cut) / hoursPerWeek)}</strong>.
+            Cutting {featuresText(cut.filter(({ done }) => !done).length)} saves{' '}
+            <strong>{weeksText(hoursLeft(cut) / hoursPerWeek)}</strong>.
           </p>
         )}
         {musts > 0 && (

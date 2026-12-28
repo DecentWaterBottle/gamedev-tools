@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { IMPORTANCE, MOST_HOURS, MOST_HOURS_A_WEEK, SAMPLE, type Plan } from './plan.ts';
 
 const FORMAT = 'gamedev-scope-plan';
-/** Raise it with every change to saved files, and keep opening the older ones. */
-const FORMAT_VERSION = 1;
+/** Raise it with every change to saved files, and keep opening the older ones. 2 added `done`. */
+const FORMAT_VERSION = 2;
 
 const name = z.string().min(1).max(100);
 
@@ -20,6 +20,7 @@ const PlanFile = z
           name,
           hours: z.number().min(0).max(MOST_HOURS),
           importance: z.enum(IMPORTANCE.map(({ id }) => id)),
+          done: z.boolean().optional(),
         }),
       )
       .refine((features) => new Set(features.map(({ id }) => id)).size === features.length, {

@@ -82,3 +82,4 @@ The tool list, groups (data tools that share `packages/format` vs standalone too
 - [x] Scaffold monorepo + CI + Pages deploy
 - [x] Weapon lab v1: damage model, falloff curves, armour, TTK/shots-to-kill charts across range, JSON export
 - [x] Scope cutter v1: feature list with a cut line, ship date, target date, JSON import/export
+- [x] Loot tables v1: weighted and nested tables, exact odds, crate opening, item list shared with Weapon Lab, JSON import/export

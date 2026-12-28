@@ -4,6 +4,7 @@
     "types": ["node"],
     "allowJs": true,
     "checkJs": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["*.config.ts", "*.config.js", "scripts/*.js"]

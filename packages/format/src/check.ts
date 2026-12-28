@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Project } from './schema.ts';
+import { Project, type LootTable } from './schema.ts';
 import { FORMAT_VERSION } from './version.ts';
 
 type Path = readonly (string | number)[];
@@ -7,7 +7,7 @@ type Path = readonly (string | number)[];
 /** A problem in a project that still opens. */
 export interface Diagnostic {
   severity: 'error' | 'warning';
-  code: 'duplicate-id' | 'missing-reference' | 'unknown-field';
+  code: 'duplicate-id' | 'missing-reference' | 'endless-loop' | 'unknown-field';
   message: string;
   path: Path;
 }
@@ -40,6 +40,63 @@ function findUnknownFields(schema: unknown, value: unknown, path: Path): Diagnos
     });
   }
   return [];
+}
+
+/** Whether opening one loot table can lead to opening another, or itself again. */
+export function lootTableLeadsTo(tables: readonly LootTable[], from: string, to: string): boolean {
+  const seen = new Set<string>();
+  const search = (id: string): boolean => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    const inside = tables.find((table) => table.id === id)?.entries ?? [];
+    return inside.some(
+      ({ tableId }) => tableId !== undefined && (tableId === to || search(tableId)),
+    );
+  };
+  return search(from);
+}
+
+function checkLootTables({ items, lootTables = [] }: Project): Diagnostic[] {
+  const itemIds = new Set<string>(items.map(({ id }) => id));
+  const tableIds = new Set<string>(lootTables.map(({ id }) => id));
+  const missing = (what: string, path: Path): Diagnostic => ({
+    severity: 'error',
+    code: 'missing-reference',
+    message: `${what} does not exist`,
+    path,
+  });
+  return [
+    ...findDuplicates(
+      lootTables.map(({ id }) => id),
+      'Loot table ID',
+      (i) => ['lootTables', i, 'id'],
+    ),
+    ...lootTables.flatMap(({ id, name, entries }, t): Diagnostic[] => [
+      ...findDuplicates(
+        entries.map((entry) => entry.id),
+        'Loot entry ID',
+        (i) => ['lootTables', t, 'entries', i, 'id'],
+      ),
+      ...entries.flatMap(({ itemId, tableId }, i) => {
+        const path = ['lootTables', t, 'entries', i];
+        if (itemId !== undefined && !itemIds.has(itemId))
+          return [missing(`Item "${itemId}"`, [...path, 'itemId'])];
+        if (tableId !== undefined && !tableIds.has(tableId))
+          return [missing(`Loot table "${tableId}"`, [...path, 'tableId'])];
+        return [];
+      }),
+      ...(lootTableLeadsTo(lootTables, id, id)
+        ? [
+            {
+              severity: 'error' as const,
+              code: 'endless-loop' as const,
+              message: `Loot table "${name}" ends up opening itself`,
+              path: ['lootTables', t],
+            },
+          ]
+        : []),
+    ]),
+  ];
 }
 
 /** Finds problems the schema can't: repeated IDs, broken references and likely typos. */
@@ -89,6 +146,7 @@ export function checkProject(project: Project): Diagnostic[] {
         (i) => ['items', n, 'weapon', 'bodyPartOverrides', i, 'bodyPartId'],
       ),
     ),
+    ...checkLootTables(project),
     // A newer file is expected to have fields this build doesn't know.
     ...(project.formatVersion <= FORMAT_VERSION ? findUnknownFields(Project, project, []) : []),
   ];

@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>%BRAND%</title>
+    <title>%BRAND%: free weapon balance, loot table and scope tools</title>
     <meta
       name="description"
-      content="Free, open-source browser tools for game developers. Nothing to install and no account needed."
+      content="Free, open-source tools for game developers. Balance weapons by time to kill, simulate loot tables and drop rates, and plan your scope. Nothing to install, no account."
     />
     <link
       rel="icon"
@@ -84,6 +84,13 @@
               <p>Cut features and see when your game can ship.</p>
             </a>
           </li>
+          <li>
+            <a href="/loot-tables/">
+              <canvas id="card-loot-tables" aria-hidden="true"></canvas>
+              <h2>Loot Tables</h2>
+              <p>See how long rare items take to find.</p>
+            </a>
+          </li>
         </ul>
 
         <section class="demo">
@@ -95,6 +102,7 @@
               <input id="damage" type="range" min="15" max="60" value="39" />
             </label>
             <div id="demo-rounds" class="rounds" aria-hidden="true"></div>
+            <a class="cta" href="/weapon-lab/">Open Weapon Lab</a>
           </div>
           <div class="demo-result">
             <p class="big"><span id="demo-ms">257</span> <small>ms to kill</small></p>
@@ -107,70 +115,11 @@
           </div>
         </section>
 
-        <section class="show">
-          <div class="show-words">
-            <h2>Weapon Lab</h2>
-            <p>Compare weapons by time to kill and damage, across range and armour.</p>
-            <a class="cta" href="/weapon-lab/">Open Weapon Lab</a>
-          </div>
-          <a class="shot" href="/weapon-lab/" tabindex="-1" aria-hidden="true">
-            <img
-              class="on-light"
-              src="/weapon-lab-light.webp"
-              width="1400"
-              height="1190"
-              alt=""
-              loading="lazy"
-            />
-            <img
-              class="on-dark"
-              src="/weapon-lab-dark.webp"
-              width="1400"
-              height="1190"
-              alt=""
-              loading="lazy"
-            />
-          </a>
-        </section>
-
-        <ul class="features">
-          <li>
-            <span class="icon" data-icon="falloff" aria-hidden="true"></span>
-            <h3>Damage falloff</h3>
-            <p>Drag the points of the curve and the results follow.</p>
-          </li>
-          <li>
-            <span class="icon" data-icon="armour" aria-hidden="true"></span>
-            <h3>Armour</h3>
-            <p>Set ratings, reduction and the body parts each class protects.</p>
-          </li>
-          <li>
-            <span class="icon" data-icon="shots" aria-hidden="true"></span>
-            <h3>Breakpoints</h3>
-            <p>Find the range where a weapon needs one more shot.</p>
-          </li>
-          <li>
-            <span class="icon" data-icon="file" aria-hidden="true"></span>
-            <h3>JSON files</h3>
-            <p>Export your work to use in your game, and load it back.</p>
-          </li>
-          <li>
-            <span class="icon" data-icon="save" aria-hidden="true"></span>
-            <h3>Saved for you</h3>
-            <p>Your work stays in your browser and is never uploaded.</p>
-          </li>
-          <li>
-            <span class="icon" data-icon="open" aria-hidden="true"></span>
-            <h3>Open source</h3>
-            <p>MIT licensed. Use it, change it, host your own.</p>
-          </li>
-        </ul>
-
         <section class="scope">
           <canvas id="ship" aria-hidden="true"></canvas>
           <div class="scope-words">
-            <h2>Scope Cutter</h2>
-            <p>Untick a feature to throw it overboard.</p>
+            <h2>Drop a feature and ship sooner</h2>
+            <p>Untick one to throw it overboard.</p>
             <ul id="scope-features"></ul>
           </div>
           <div class="scope-result">
@@ -183,6 +132,158 @@
             <a class="cta" href="/scope-cutter/">Open Scope Cutter</a>
           </div>
         </section>
+
+        <section class="show">
+          <div class="show-words">
+            <h2>Have a look inside</h2>
+            <div class="picks" role="group" aria-label="Tool to look at">
+              <button type="button" data-shot="weapon-lab" aria-pressed="true">
+                <b>Weapon Lab</b>
+                <span>Damage falloff, armour and breakpoints, on one chart.</span>
+              </button>
+              <button type="button" data-shot="scope-cutter" aria-pressed="false">
+                <b>Scope Cutter</b>
+                <span>Drag the line up until you like the date.</span>
+              </button>
+              <button type="button" data-shot="loot-tables" aria-pressed="false">
+                <b>Loot Tables</b>
+                <span>Weights, tables inside tables, and exact chances.</span>
+              </button>
+            </div>
+            <a id="shot-link" class="cta" href="/weapon-lab/">Open Weapon Lab</a>
+          </div>
+          <div class="shots">
+            <a
+              class="shot"
+              id="shot-weapon-lab"
+              href="/weapon-lab/"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <img
+                class="on-light"
+                src="/weapon-lab-light.webp"
+                width="1400"
+                height="1190"
+                alt=""
+                loading="lazy"
+              />
+              <img
+                class="on-dark"
+                src="/weapon-lab-dark.webp"
+                width="1400"
+                height="1190"
+                alt=""
+                loading="lazy"
+              />
+            </a>
+            <a
+              class="shot"
+              id="shot-scope-cutter"
+              href="/scope-cutter/"
+              tabindex="-1"
+              aria-hidden="true"
+              hidden
+            >
+              <img
+                class="on-light"
+                src="/scope-cutter-light.webp"
+                width="1400"
+                height="1190"
+                alt=""
+                loading="lazy"
+              />
+              <img
+                class="on-dark"
+                src="/scope-cutter-dark.webp"
+                width="1400"
+                height="1190"
+                alt=""
+                loading="lazy"
+              />
+            </a>
+            <a
+              class="shot"
+              id="shot-loot-tables"
+              href="/loot-tables/"
+              tabindex="-1"
+              aria-hidden="true"
+              hidden
+            >
+              <img
+                class="on-light"
+                src="/loot-tables-light.webp"
+                width="1400"
+                height="1190"
+                alt=""
+                loading="lazy"
+              />
+              <img
+                class="on-dark"
+                src="/loot-tables-dark.webp"
+                width="1400"
+                height="1190"
+                alt=""
+                loading="lazy"
+              />
+            </a>
+          </div>
+        </section>
+
+        <section class="scope loot">
+          <canvas id="crate" aria-hidden="true"></canvas>
+          <i id="crate-spot"></i>
+          <div class="scope-words">
+            <h2>How many crates until the good one?</h2>
+            <p><span id="loot-chance">3%</span> of these have a sniper rifle in them.</p>
+            <div class="loot-buttons">
+              <button id="open-one" class="cta" type="button">Open one</button>
+              <button id="open-until" class="cta" type="button">Open until I find it</button>
+            </div>
+          </div>
+          <div class="scope-result">
+            <div role="status">
+              <p>You opened</p>
+              <p class="big"><span id="opened">0</span> <small id="opened-word">crates</small></p>
+              <p id="loot-result" class="demo-shots">No sniper rifle yet</p>
+            </div>
+            <p id="loot-half"></p>
+            <a class="cta" href="/loot-tables/">Open Loot Tables</a>
+          </div>
+        </section>
+
+        <ul class="features">
+          <li>
+            <span class="icon" data-icon="file" aria-hidden="true"></span>
+            <h3>JSON files</h3>
+            <p>Export your work to use in your game, and load it back.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="link" aria-hidden="true"></span>
+            <h3>One project file</h3>
+            <p>Weapon Lab and Loot Tables open the same file, so items carry over.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="save" aria-hidden="true"></span>
+            <h3>Saved for you</h3>
+            <p>Your work stays in your browser and is never uploaded.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="phone" aria-hidden="true"></span>
+            <h3>Fits your phone</h3>
+            <p>Every tool works on small screens too.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="moon" aria-hidden="true"></span>
+            <h3>Light and dark</h3>
+            <p>Follows your computer, or pick one yourself.</p>
+          </li>
+          <li>
+            <span class="icon" data-icon="open" aria-hidden="true"></span>
+            <h3>Open source</h3>
+            <p>MIT licensed. Use it, change it, host your own.</p>
+          </li>
+        </ul>
 
         <section class="ask">
           <h2>Need a tool that isn’t here?</h2>

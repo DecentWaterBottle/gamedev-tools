@@ -127,3 +127,29 @@ describe('target date', () => {
     expect(dayOf(parseDay(day))).toBe(day);
   });
 });
+
+describe('finished features', () => {
+  const today = new Date(2027, 0, 1);
+  const started = changeFeature(plan('abcd', 3), 'a', { done: true });
+
+  it('stay in the plan, but take no more time', () => {
+    expect(text(started)).toBe('abc|d');
+    expect(finishDates(started, today).map(dayOf)).toEqual([
+      '2027-01-01',
+      '2027-01-08',
+      '2027-01-15',
+      '2027-01-22',
+    ]);
+  });
+
+  it('leave more room before the target', () => {
+    const check = (p: Plan) => checkTarget({ ...p, targetDate: '2027-01-15' }, today);
+    expect(check(plan('abcd', 3))).toMatchObject({ spareDays: -7, hoursOver: 10, fits: 2 });
+    expect(check(started)).toMatchObject({ spareDays: 0, hoursOver: 0, fits: 3 });
+  });
+
+  it('always fit, even when marked Won’t', () => {
+    const odd = changeFeature(started, 'a', { importance: 'wont' });
+    expect(checkTarget({ ...odd, targetDate: '2027-01-15' }, today)?.fits).toBe(3);
+  });
+});
