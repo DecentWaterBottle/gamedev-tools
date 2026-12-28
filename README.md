@@ -5,6 +5,8 @@ Free, open-source browser tools for game developers. They run at
 
 - [Weapon Lab](https://tools.jackcarter.dev/weapon-lab/): compare weapons by time to kill and damage,
   across range and armour.
+- [Scope Cutter](https://tools.jackcarter.dev/scope-cutter/): cut features and see when your game can
+  ship.
 
 **Status:** early development. The project file format can still change.
 

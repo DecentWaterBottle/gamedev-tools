@@ -95,21 +95,38 @@ interface NumberFieldProps extends FieldProps {
   integer?: boolean;
 }
 
+/** A number with a label above it. See `NumberInput` for how it behaves. */
+export function NumberField({ label, info, ...input }: NumberFieldProps) {
+  const id = useId();
+  return (
+    <div className="ui-field">
+      <FieldLabel id={id} label={label} info={info} />
+      <NumberInput id={id} {...input} />
+    </div>
+  );
+}
+
+interface NumberInputProps extends Omit<NumberFieldProps, 'label' | 'info'> {
+  id?: string;
+  /** Needed when there is no visible label. */
+  label?: string;
+}
+
 /**
  * A number that updates as people type. A value that isn't allowed stays visible but isn't
- * applied, and leaving the field brings back the last one that was.
+ * applied, and leaving the field brings back the last one that was. This is the box inside a
+ * `NumberField`, for places that have no room for a label.
  */
-export function NumberField({
+export function NumberInput({
+  id,
   label,
-  info,
   value,
   onChange,
   min = 0,
   max = 1_000_000,
   step = 1,
   integer = false,
-}: NumberFieldProps) {
-  const id = useId();
+}: NumberInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
 
   const allowed = (text: string) => {
@@ -124,26 +141,24 @@ export function NumberField({
   };
 
   return (
-    <div className="ui-field">
-      <FieldLabel id={id} label={label} info={info} />
-      <input
-        id={id}
-        className="ui-input"
-        type="number"
-        min={min}
-        max={max}
-        step={step}
-        value={draft ?? String(value)}
-        aria-invalid={draft !== null && !allowed(draft)}
-        onChange={(event) => {
-          const text = event.target.value;
-          setDraft(text);
-          if (allowed(text)) onChange(Number(text));
-        }}
-        onBlur={() => {
-          setDraft(null);
-        }}
-      />
-    </div>
+    <input
+      aria-label={label}
+      id={id}
+      className="ui-input"
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={draft ?? String(value)}
+      aria-invalid={draft !== null && !allowed(draft)}
+      onChange={(event) => {
+        const text = event.target.value;
+        setDraft(text);
+        if (allowed(text)) onChange(Number(text));
+      }}
+      onBlur={() => {
+        setDraft(null);
+      }}
+    />
   );
 }

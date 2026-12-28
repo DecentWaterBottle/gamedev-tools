@@ -5,6 +5,7 @@ import { createScene, drawHills, type Theme } from '@gamedev-tools/pixel';
 import { attack, fightAt, FIGHTERS } from './duel.ts';
 import { drawIcons } from './icons.ts';
 import { element } from './page.ts';
+import { startTools } from './tools.ts';
 
 const root = document.documentElement;
 const theme = (): Theme => (root.dataset.theme === 'dark' ? 'dark' : 'light');
@@ -144,3 +145,4 @@ showTheme();
 showPlaying();
 run();
 startDemo();
+startTools();

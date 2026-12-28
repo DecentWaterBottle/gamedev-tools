@@ -81,3 +81,4 @@ The tool list, groups (data tools that share `packages/format` vs standalone too
 - [x] Shared format v0 (project file, items, weapons, damage model, armour classes, units) in `packages/format`
 - [x] Scaffold monorepo + CI + Pages deploy
 - [x] Weapon lab v1: damage model, falloff curves, armour, TTK/shots-to-kill charts across range, JSON export
+- [x] Scope cutter v1: feature list with a cut line, ship date, target date, JSON import/export

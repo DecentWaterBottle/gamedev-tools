@@ -25,7 +25,7 @@ import {
   undo,
 } from './changes.ts';
 import { slotOf } from './colours.ts';
-import { fileName, openText, sample, toText } from './files.ts';
+import { openText, sample, toText } from './files.ts';
 import { selectedWeapon, weaponsOf, type Lab, type LabProject } from './lab.ts';
 import { PRESETS } from './presets.ts';
 import { restore, save } from './saved.ts';
@@ -51,10 +51,9 @@ function withWeapons(count: number): Lab {
   return state;
 }
 
-it('renames the project and its file', () => {
+it('renames the project', () => {
   const state = renameProject(lab(), 'My Game: Alpha');
   expect(state.project.name).toBe('My Game: Alpha');
-  expect(fileName(state.project)).toBe('my-game-alpha.json');
   expectValid(state);
 });
 
@@ -275,12 +274,6 @@ describe('files', () => {
     state = openProject(state, state.project);
     expect(state.view).toMatchObject({ maxMetres: 650, metres: 325, armourId: null });
     expect(state.view.shown).toHaveLength(3);
-  });
-
-  it('names the file after the project', () => {
-    const { project } = sample();
-    expect(fileName(project)).toBe('example-shooter.json');
-    expect(fileName({ ...project, name: '???' })).toBe('project.json');
   });
 
   it('can undo a reset', () => {

@@ -17,7 +17,10 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Each tool has its own dev server. This puts them on one address, like the real site.
-    proxy: { '/weapon-lab/': { target: 'http://localhost:5174', ws: true } },
+    proxy: {
+      '/weapon-lab/': { target: 'http://localhost:5174', ws: true },
+      '/scope-cutter/': { target: 'http://localhost:5175', ws: true },
+    },
   },
   build: {
     rolldownOptions: {

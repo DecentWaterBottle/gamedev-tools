@@ -36,7 +36,7 @@
         <header>
           <a class="brand" href="/">%BRAND%</a>
           <nav>
-            <a href="/weapon-lab/">Weapon Lab</a>
+            <a href="#tools">Tools</a>
             <a href="%REPO%">Source code</a>
             <button id="theme" type="button">Dark theme</button>
           </nav>
@@ -44,7 +44,7 @@
         <div class="pitch">
           <h1>Free tools for making games</h1>
           <p>They run in your browser. Nothing to install, no account.</p>
-          <a class="cta" href="/weapon-lab/">Open Weapon Lab</a>
+          <a class="cta" href="#tools">See the tools</a>
         </div>
       </div>
 
@@ -69,6 +69,23 @@
       </section>
 
       <main>
+        <ul id="tools" class="tools">
+          <li>
+            <a href="/weapon-lab/">
+              <canvas id="card-weapon-lab" aria-hidden="true"></canvas>
+              <h2>Weapon Lab</h2>
+              <p>Compare weapons by time to kill and damage.</p>
+            </a>
+          </li>
+          <li>
+            <a href="/scope-cutter/">
+              <canvas id="card-scope-cutter" aria-hidden="true"></canvas>
+              <h2>Scope Cutter</h2>
+              <p>Cut features and see when your game can ship.</p>
+            </a>
+          </li>
+        </ul>
+
         <section class="demo">
           <div class="demo-words">
             <h2>One point of damage can change the fight</h2>
@@ -135,7 +152,7 @@
           <li>
             <span class="icon" data-icon="file" aria-hidden="true"></span>
             <h3>JSON files</h3>
-            <p>Export your weapons to use in your game, and load them back.</p>
+            <p>Export your work to use in your game, and load it back.</p>
           </li>
           <li>
             <span class="icon" data-icon="save" aria-hidden="true"></span>
@@ -148,6 +165,24 @@
             <p>MIT licensed. Use it, change it, host your own.</p>
           </li>
         </ul>
+
+        <section class="scope">
+          <canvas id="ship" aria-hidden="true"></canvas>
+          <div class="scope-words">
+            <h2>Scope Cutter</h2>
+            <p>Untick a feature to throw it overboard.</p>
+            <ul id="scope-features"></ul>
+          </div>
+          <div class="scope-result">
+            <div role="status">
+              <p>Ships in</p>
+              <p class="big"><span id="weeks">30</span> <small id="weeks-word">weeks</small></p>
+              <p id="ship-date" class="demo-shots"></p>
+            </div>
+            <p>At 15 hours a week</p>
+            <a class="cta" href="/scope-cutter/">Open Scope Cutter</a>
+          </div>
+        </section>
 
         <section class="ask">
           <h2>Need a tool that isn’t here?</h2>

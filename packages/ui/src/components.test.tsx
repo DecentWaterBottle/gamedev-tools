@@ -2,7 +2,14 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DataTable, InfoTip, NumberField, SegmentedControl, TextField } from './index.ts';
+import {
+  DataTable,
+  fileNameFor,
+  InfoTip,
+  NumberField,
+  SegmentedControl,
+  TextField,
+} from './index.ts';
 
 afterEach(cleanup);
 
@@ -128,4 +135,11 @@ it('DataTable labels its rows and columns', () => {
   expect(screen.getByRole('columnheader', { name: 'Shots' })).toBeTruthy();
   expect(screen.getByRole('rowheader', { name: '0 to 69 m' })).toBeTruthy();
   expect(screen.getByRole('cell', { name: '4' })).toBeTruthy();
+});
+
+it.each([
+  ['My Game: Alpha', 'my-game-alpha.json'],
+  ['???', 'project.json'],
+])('names the file for "%s"', (name, file) => {
+  expect(fileNameFor(name)).toBe(file);
 });

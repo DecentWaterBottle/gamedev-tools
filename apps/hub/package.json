@@ -12,6 +12,7 @@
   "dependencies": {
     "@gamedev-tools/format": "workspace:*",
     "@gamedev-tools/pixel": "workspace:*",
+    "@gamedev-tools/scope-cutter": "workspace:*",
     "@gamedev-tools/ui": "workspace:*",
     "@gamedev-tools/weapon-lab": "workspace:*"
   },

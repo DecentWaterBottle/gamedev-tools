@@ -62,12 +62,3 @@ export const openRaw = (raw: unknown, earlier?: EarlierColours): OpenResult =>
   forLab(loadProject(raw), earlier);
 
 export const toText = (project: LabProject): string => JSON.stringify(project, null, 2);
-
-export function fileName(project: LabProject): string {
-  const slug = project.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 50)
-    .replace(/^-+|-+$/g, '');
-  return `${slug === '' ? 'project' : slug}.json`;
-}

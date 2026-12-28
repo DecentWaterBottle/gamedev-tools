@@ -1,5 +1,13 @@
 import { homeUrl, loadText, saveText } from '@gamedev-tools/platform';
-import { AppBar, Button, Footer, SITE_URL, useTheme, type Theme } from '@gamedev-tools/ui';
+import {
+  AppBar,
+  Button,
+  Footer,
+  SITE_URL,
+  UndoNotice,
+  useTheme,
+  type Theme,
+} from '@gamedev-tools/ui';
 import { useState } from 'react';
 import { dismissUndo, renameProject, resetTo, undo } from './state/changes.ts';
 import { sample } from './state/files.ts';
@@ -73,27 +81,15 @@ export function App() {
       </main>
       <Footer />
 
-      <div role="status">
-        {lab.undo && (
-          <div className="notice">
-            <span>{lab.undo.message}</span>
-            <Button
-              onClick={() => {
-                update(undo);
-              }}
-            >
-              Undo
-            </Button>
-            <Button
-              onClick={() => {
-                update(dismissUndo);
-              }}
-            >
-              Dismiss
-            </Button>
-          </div>
-        )}
-      </div>
+      <UndoNotice
+        message={lab.undo?.message ?? null}
+        onUndo={() => {
+          update(undo);
+        }}
+        onDismiss={() => {
+          update(dismissUndo);
+        }}
+      />
 
       <Help lab={lab} saved={saved} open={dialog === 'help'} onClose={closeDialog} />
       <FileDialog lab={lab} update={update} open={dialog === 'file'} onClose={closeDialog} />

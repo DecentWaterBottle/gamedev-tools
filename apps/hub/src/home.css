@@ -192,6 +192,40 @@
   cursor: pointer;
 }
 
+/* Links to the tools */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: clamp(40px, 5vw, 72px) clamp(20px, 4vw, 56px) 0;
+  list-style: none;
+}
+.tools a {
+  display: block;
+  text-decoration: none;
+}
+.tools canvas {
+  display: block;
+  width: 100%;
+  height: 210px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  image-rendering: pixelated;
+  transition: transform 0.15s;
+}
+.tools a:hover canvas {
+  transform: translateY(-5px);
+}
+.home .tools h2 {
+  font-size: 30px;
+}
+.home .tools p {
+  margin-top: 6px;
+  color: var(--ink-muted);
+}
+
 /* Damage demo */
 .home main {
   display: block;
@@ -390,6 +424,74 @@
   margin-top: 4px;
   font-size: 17px;
   color: var(--ink-muted);
+}
+
+/* Scope Cutter */
+.scope {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 5fr);
+  gap: 40px clamp(32px, 6vw, 100px);
+  padding: clamp(56px, 7vw, 100px) clamp(20px, 4vw, 56px) 380px;
+  color: var(--on-sun);
+}
+#ship {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.scope > div {
+  position: relative;
+}
+.scope ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home .scope p:not(.big, .demo-shots) {
+  margin-top: 12px;
+}
+.scope label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--radius-1);
+  background: #fff;
+  color: #111;
+  font-size: 17px;
+  cursor: pointer;
+}
+.scope label b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ui .scope input {
+  accent-color: #111;
+}
+.scope label:has(input:not(:checked)) {
+  background: rgb(255 255 255 / 45%);
+}
+.scope label:has(input:not(:checked)) span {
+  text-decoration: line-through;
+}
+.scope-result .cta {
+  margin-top: 26px;
+}
+@media (width < 800px) {
+  .scope {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 260px;
+  }
+  .scope ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .ask {
