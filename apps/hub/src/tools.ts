@@ -1,5 +1,5 @@
 import { createScene, createShip, type Cargo, type Theme } from '@gamedev-tools/pixel';
-import { finishDate, type Importance } from '@gamedev-tools/scope-cutter/plan';
+import { finishDate } from '@gamedev-tools/scope-cutter/plan';
 import { fightAt, FIGHTERS } from './duel.ts';
 import { element } from './page.ts';
 
@@ -71,41 +71,40 @@ function weaponLabCard() {
 }
 
 const HOURS_A_WEEK = 15;
-const COLORS: Record<Importance, string> = {
-  must: '--series-1',
-  should: '--series-3',
-  could: '--series-4',
-  wont: '--control-border',
-};
-const FEATURES: readonly { name: string; hours: number; importance: Importance }[] = [
-  { name: 'Main levels', hours: 120, importance: 'must' },
-  { name: 'Online co-op', hours: 160, importance: 'could' },
-  { name: 'Boss fights', hours: 50, importance: 'should' },
-  { name: 'Crafting', hours: 70, importance: 'could' },
-  { name: 'Fishing', hours: 30, importance: 'could' },
-  { name: 'Photo mode', hours: 20, importance: 'should' },
-];
+// Each has its own colour, so it's clear which crate belongs to which feature.
+const FEATURES = [
+  { name: 'Main levels', hours: 120, color: '--series-1' },
+  { name: 'Online co-op', hours: 160, color: '--series-2' },
+  { name: 'Boss fights', hours: 50, color: '--series-3' },
+  { name: 'Crafting', hours: 70, color: '--series-4' },
+  { name: 'Fishing', hours: 30, color: '--series-5' },
+  { name: 'Photo mode', hours: 20, color: '--series-7' },
+] as const;
 
 const cargo = (kept: readonly boolean[]): Cargo[] =>
-  FEATURES.map(({ name, hours, importance }, i) => ({
+  FEATURES.map(({ name, hours, color }, i) => ({
     id: name,
     hours,
-    color: cssColor(COLORS[importance]),
+    color: cssColor(color),
     kept: kept[i] ?? true,
   }));
 
+const LOOK = {
+  sunAt: 0.92,
+  travel: [0.38, 0.68],
+  pixel: (width: number) => (width < 700 ? 2 : width < 1100 ? 3 : 4),
+} as const;
+
 type Ship = ReturnType<typeof createShip>;
 
-/** A ship that looks up its colours again when the theme changes. */
+/** Looks up the colours again when the theme changes. The ship sails in when it is first seen. */
 function shipPicture(ship: Ship, kept: readonly boolean[]): Picture {
-  let settled = false;
   return {
     ...ship,
     resize(next) {
       ship.resize(next);
       ship.load(cargo(kept));
-      if (!settled || calm.matches) ship.settle();
-      settled = true;
+      if (calm.matches) ship.settle();
     },
   };
 }
@@ -114,16 +113,14 @@ function shipPicture(ship: Ship, kept: readonly boolean[]): Picture {
 function scopeCutterCard() {
   const canvas = element('card-scope-cutter', HTMLCanvasElement);
   const kept = FEATURES.map(() => true);
-  const ship = createShip(canvas, { sea: 30 });
+  const ship = createShip(canvas, { ...LOOK, sea: 30 });
   let beat = 0;
   let waited = 0;
   show(canvas, shipPicture(ship, kept), (ms) => {
     waited += ms;
     if (waited < 1100) return;
     waited = 0;
-    const last = kept.length - 1;
-    // From the last crate to the first, but the first always stays
-    const index = last - (beat % last);
+    const index = beat % kept.length;
     kept[index] = !(kept[index] ?? true);
     beat++;
     ship.load(cargo(kept));
@@ -134,7 +131,7 @@ function scopeCutterCard() {
 function scopeCutterDemo() {
   const canvas = element('ship', HTMLCanvasElement);
   const kept = FEATURES.map(() => true);
-  const ship = createShip(canvas, { sea: 62, sunAt: 0.92 });
+  const ship = createShip(canvas, { ...LOOK, sea: 62 });
   show(canvas, shipPicture(ship, kept));
 
   function update() {
@@ -145,7 +142,7 @@ function scopeCutterDemo() {
     element('ship-date', HTMLElement).textContent =
       hours === 0
         ? 'Nothing to ship'
-        : finishDate(hours, HOURS_A_WEEK, new Date()).toLocaleDateString('en-GB', {
+        : finishDate(weeks, 1, new Date()).toLocaleDateString('en-GB', {
             day: 'numeric',
             month: 'long',
             year: 'numeric',

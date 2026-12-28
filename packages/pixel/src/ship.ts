@@ -6,7 +6,7 @@ const SEA = {
   dark: ['#1c3f86', '#153170', '#0f2459'],
 } as const;
 const FOAM = { light: '#d8f4fb', dark: '#7f9be0' } as const;
-const DECK = 54;
+const DECK = 52;
 
 export interface Cargo {
   id: string;
@@ -30,11 +30,17 @@ interface ShipOptions {
   sea?: number;
   /** Where the sun is, from 0 (left) to 1. */
   sunAt?: number;
+  /** Where the ship is when it is fully loaded and when it is empty, from 0 (left) to 1. */
+  travel?: readonly [full: number, empty: number];
+  /** Screen pixels for each pixel of the picture. */
+  pixel?: (width: number) => number;
 }
+
+const usualPixel = (width: number) => (width < 440 ? 2 : width < 900 ? 3 : 4);
 
 /** A cargo ship with one crate for each feature. Cut features go overboard. */
 export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {}) {
-  const { sea: seaHeight = 38, sunAt = 0.2 } = options;
+  const { sea: seaHeight = 38, sunAt = 0.2, travel = [0.48, 0.68], pixel = usualPixel } = options;
   const context = canvas.getContext('2d');
   let crates: Crate[] = [];
   let theme: Theme = 'light';
@@ -45,14 +51,14 @@ export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {})
   let sink = 0;
   let drops: { x: number; y: number; vx: number; vy: number }[] = [];
 
-  const waterline = () => horizon + Math.round(seaHeight * 0.37);
+  const waterline = () => horizon + seaHeight * 0.42;
   const shipY = () => waterline() - 9 + sink + Math.sin(total / 600);
   const share = () => {
     const sum = (list: readonly Crate[]) => list.reduce((n, { hours }) => n + hours, 0);
     return sum(crates.filter(({ kept }) => kept)) / Math.max(1, sum(crates));
   };
-  const wantedX = () => width * (0.66 - share() * 0.14);
-  const wantedSink = () => share() * 6;
+  const wantedX = () => width * (travel[1] - share() * (travel[1] - travel[0]));
+  const wantedSink = () => share() * 4;
 
   /** Packs the crates onto the deck in rows, from the bottom. */
   function places() {
@@ -86,7 +92,7 @@ export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {})
       const spot = spots.get(crate.id);
       if (spot) {
         const quick = Math.min(1, ms / 90);
-        crate.x += (shipX - 36 + spot.x - crate.x) * quick;
+        crate.x += (shipX - 34 + spot.x - crate.x) * quick;
         crate.y += (shipY() - (spot.row + 1) * size - crate.y) * quick;
         return;
       }
@@ -100,7 +106,7 @@ export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {})
       crate.vy += (260 * ms) / 1000;
       if (crate.vy > 0 && crate.y > waterline() - 5) {
         crate.state = 'floating';
-        crate.vx = -9;
+        crate.vx = -14;
         splash(crate.x + crate.width / 2);
       }
     });
@@ -138,7 +144,7 @@ export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {})
     rect(x + 25, y - 21, 6, 2, '#f2efe6');
     for (let i = 0; i < 4; i++) {
       const age = (total / 1600 + i / 4) % 1;
-      rect(x + 28 + age * 20, y - 26 - age * 16, 2 + age * 4, 2 + age * 3, cloud);
+      rect(x + 26 - age * 26, y - 26 - age * 16, 2 + age * 4, 2 + age * 3, cloud);
     }
     const { size } = places();
     for (const crate of crates) {
@@ -154,22 +160,28 @@ export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {})
     for (let row = 0; row < 15; row++) {
       const inset = Math.floor(row / 2);
       const color = row < 2 ? '#f2efe6' : row < 9 ? '#8a3f22' : '#5a2413';
-      rect(x - 40 + inset, y + row, 86 - inset * 2 - Math.floor(row / 2), 1, color);
+      rect(x - 38 + inset, y + row, 84 - inset * 2 - Math.floor(row / 2), 1, color);
     }
 
-    // Water in front, with waves that move left as the ship sails right
+    // Water in front, darker towards the bottom, with waves that pass the ship on both sides
     const top = waterline();
     rect(0, top, width, height - top, sea[1]);
     rect(0, top + (height - top) * 0.5, width, height, sea[2]);
-    for (let row = 0; top + 3 + row * 6 < height; row++) {
+    for (let row = 0; row * 6 < height - horizon; row++) {
+      const at = horizon + 3 + row * 6;
+      const speed = (total / 1000) * (2 + row);
       const span = width + 26;
-      for (let i = 0; i * 26 < span; i++) {
-        const at = (((i * 26 + row * 11 - (total / 1000) * (5 + row * 2)) % span) + span) % span;
-        rect(at - 13, top + 3 + row * 6, 5 + ((i + row) % 3) * 2, 1, sea[0]);
+      for (let i = 0; i < width / 26 + 2; i++) {
+        const wave = (((i * 26 + row * 11 - speed) % span) + span) % span;
+        const hidden = crates.some(
+          (crate) => at > crate.y - 2 && at < crate.y + 9 && Math.abs(wave - crate.x - 8) < 18,
+        );
+        if (at < top - 1 && (hidden || Math.abs(wave - x) < 46)) continue;
+        rect(wave, at, 5 + ((i + row) % 3) * 2, 1, sea[at < top ? 1 : 0]);
       }
     }
     for (let i = -9; i < width; i += 9) {
-      rect(i + 9 - ((total / 160) % 9), top, 5, 1, FOAM[theme]);
+      rect(i + 9 - ((total / 200) % 9), top - (Math.abs(i) % 2), 5, 1, FOAM[theme]);
     }
     for (const drop of drops) rect(drop.x, drop.y, 1, 2, FOAM[theme]);
   }
@@ -184,34 +196,33 @@ export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {})
       for (const crate of crates) {
         const spot = spots.get(crate.id);
         if (!spot) crate.state = 'loaded';
-        else [crate.x, crate.y] = [shipX - 36 + spot.x, shipY() - (spot.row + 1) * size];
+        else [crate.x, crate.y] = [shipX - 34 + spot.x, shipY() - (spot.row + 1) * size];
       }
       draw();
     },
     load(cargo: readonly Cargo[]) {
       const most = Math.max(1, ...cargo.map(({ hours }) => hours));
       crates = cargo.map((next) => {
-        const size = { ...next, width: Math.round(8 + Math.sqrt(next.hours / most) * 13) };
+        const size = { ...next, width: Math.round(9 + (next.hours / most) * 12) };
         const old = crates.find(({ id }) => id === next.id);
-        if (!old || (next.kept && !old.kept)) {
-          return { ...size, x: shipX - 20, y: -12, vx: 0, vy: 0, state: 'loaded' };
-        }
+        if (!old) return { ...size, x: shipX, y: -60, vx: 0, vy: 0, state: 'loaded' };
+        if (next.kept && !old.kept) return { ...old, ...size, y: -20, state: 'loaded' };
         if (old.kept && !next.kept) {
-          const throwing = { vx: -40 - Math.random() * 25, vy: -90, state: 'falling' as const };
+          const throwing = { vx: -45 - Math.random() * 25, vy: -110, state: 'falling' as const };
           return { ...old, ...size, ...throwing };
         }
         return { ...old, ...size };
       });
     },
     resize(next: Theme) {
-      const pixel = canvas.clientWidth < 440 ? 2 : canvas.clientWidth < 900 ? 3 : 4;
+      const size = pixel(canvas.clientWidth);
       theme = next;
-      width = Math.max(1, Math.ceil(canvas.clientWidth / pixel));
-      height = Math.max(1, Math.ceil(canvas.clientHeight / pixel));
+      width = Math.max(1, Math.ceil(canvas.clientWidth / size));
+      height = Math.max(1, Math.ceil(canvas.clientHeight / size));
       horizon = height - seaHeight;
       canvas.width = width;
       canvas.height = height;
-      scenery = paintScenery(width, horizon, theme, { scale: 0.5, sunAt, sunHeight: 0.5 });
+      scenery = paintScenery(width, horizon, theme, { scale: 0.6, sunAt, sunHeight: 0.5 });
       draw();
     },
   };

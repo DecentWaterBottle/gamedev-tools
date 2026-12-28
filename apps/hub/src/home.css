@@ -432,6 +432,7 @@
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 5fr);
   gap: 40px clamp(32px, 6vw, 100px);
+  min-height: 860px;
   padding: clamp(56px, 7vw, 100px) clamp(20px, 4vw, 56px) 380px;
   color: var(--on-sun);
 }
@@ -453,8 +454,11 @@
   padding: 0;
   list-style: none;
 }
-.home .scope p:not(.big, .demo-shots) {
+.home .scope p {
   margin-top: 12px;
+}
+.home .scope .demo-shots {
+  margin-top: 16px;
 }
 .scope label {
   display: flex;
@@ -465,6 +469,8 @@
   border-radius: var(--radius-1);
   background: #fff;
   color: #111;
+  /* The rows are white in both themes, so the boxes have to be the light ones. */
+  color-scheme: light;
   font-size: 17px;
   cursor: pointer;
 }
