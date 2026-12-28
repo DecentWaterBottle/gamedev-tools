@@ -61,11 +61,11 @@ export function IconPicker({ lab, update }: { lab: Lab; update: Update }) {
               );
             })}
           </div>
-          <p className="ui-note">
-            {slotsFull
-              ? 'All eight colours are on the chart. Untick a weapon to free one.'
-              : 'The chart uses it too. If another weapon has the colour, they swap.'}
-          </p>
+          {slotsFull && (
+            <p className="ui-note">
+              All eight colours are on the chart. Untick a weapon to free one.
+            </p>
+          )}
         </div>
         <div role="group" aria-label="Drawing">
           <h3 className="ui-section">Drawing</h3>
