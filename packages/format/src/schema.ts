@@ -71,6 +71,11 @@ export const DamageModel = z.looseObject({
 export const WeaponStats = z.looseObject({
   /** Free text, such as "SMG". */
   archetype: z.string().min(1).optional(),
+  /**
+   * Name of a built-in drawing, such as "bow". When it is absent or unknown to a tool, the tool
+   * picks one itself.
+   */
+  icon: z.string().min(1).optional(),
   /** Per projectile, before falloff. */
   damage: notNegative,
   /** 1 when absent. */

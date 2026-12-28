@@ -114,6 +114,14 @@ export function setArchetype(lab: Lab, archetype: string): Lab {
   });
 }
 
+/** null lets the tool pick a drawing. */
+export function setIcon(lab: Lab, icon: string | null): Lab {
+  return changeSelected(lab, (item) => {
+    const { icon: _, ...rest } = item.weapon;
+    return { ...item, weapon: icon === null ? rest : { ...rest, icon } };
+  });
+}
+
 /** Sets the weapon's own multiplier. One that matches the shared multiplier is removed. */
 export function setMultiplier(lab: Lab, bodyPart: BodyPart, multiplier: number): Lab {
   return changeSelected(lab, (item) => {

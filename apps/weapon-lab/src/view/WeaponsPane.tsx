@@ -1,4 +1,4 @@
-import { gunFor } from '@gamedev-tools/pixel';
+import { gunOf } from '@gamedev-tools/pixel';
 import { Button, EntityRow, Pane, seriesColor } from '@gamedev-tools/ui';
 import { useState } from 'react';
 import { addWeapon, changeView, deleteWeapon } from '../state/changes.ts';
@@ -25,16 +25,15 @@ export function WeaponsPane({ lab, update }: { lab: Lab; update: Update }) {
         <div className="stack">
           <p className="ui-note">Click a name to edit.</p>
           <div>
-            {weapons.map(({ id, name, weapon }) => {
+            {weapons.map((item) => {
+              const { id, name, weapon } = item;
               const shown = view.shown.includes(id);
               return (
                 <EntityRow
                   key={id}
                   name={name}
                   {...(weapon.archetype === undefined ? {} : { type: weapon.archetype })}
-                  icon={
-                    <GunIcon gun={gunFor(weapon.archetype, name)} color={weaponColor(lab, id)} />
-                  }
+                  icon={<GunIcon gun={gunOf(item)} color={weaponColor(lab, id)} />}
                   shown={shown}
                   showDisabled={full && !shown}
                   onShownChange={(on) => {

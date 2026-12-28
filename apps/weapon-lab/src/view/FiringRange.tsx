@@ -1,4 +1,4 @@
-import { gunFor, type Fight } from '@gamedev-tools/pixel';
+import { gunOf, type Fight } from '@gamedev-tools/pixel';
 import { Button } from '@gamedev-tools/ui';
 import { useEffect, useRef, useState } from 'react';
 import { attackUntil, fightEndMs, niceStep, ticksBetween } from '../model/index.ts';
@@ -22,7 +22,7 @@ function fightOf(lab: Lab, entries: readonly Entry[]): Fight {
   const { metres, maxMetres } = lab.view;
   const endMs = fightEndMs(entries.map(({ result }) => result.timeToKillMs));
   const lanes = entries.map(({ name, weapon, result }) => ({
-    gun: gunFor(weapon.archetype, name),
+    gun: gunOf({ name, weapon }),
     pellets: weapon.projectilesPerShot ?? 1,
     attack: attackUntil(weapon, result, endMs),
   }));

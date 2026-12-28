@@ -3,6 +3,7 @@ import { changeStats, renameWeapon, setArchetype, setMultiplier } from '../state
 import { selectedWeapon, type Lab, type Update } from '../state/lab.ts';
 import { metres } from '../text.ts';
 import { CurveEditor } from './CurveEditor.tsx';
+import { IconPicker } from './IconPicker.tsx';
 import { weaponColor } from './WeaponsPane.tsx';
 
 export function EditPane({ lab, update }: { lab: Lab; update: Update }) {
@@ -24,6 +25,7 @@ export function EditPane({ lab, update }: { lab: Lab; update: Update }) {
               update((l) => renameWeapon(l, value));
             }}
           />
+          <IconPicker lab={lab} update={update} />
           <div className="pair">
             <TextField
               label="Type"

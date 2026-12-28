@@ -32,6 +32,26 @@ export function reserveSlot<T extends Pick<View, 'slots'>>(view: T, id: string):
   return { ...view, slots: { ...view.slots, [id]: free } };
 }
 
+/** The weapon that has a colour, if any. */
+export const ownerOf = ({ slots }: Pick<View, 'slots'>, slot: SeriesSlot): string | undefined =>
+  Object.keys(slots).find((id) => slots[id] === slot);
+
+/** A weapon without a colour has none to swap, so it can't take one that is on the chart. */
+export function canTake(view: Pick<View, 'shown' | 'slots'>, id: string, slot: SeriesSlot) {
+  const owner = ownerOf(view, slot);
+  return view.slots[id] !== undefined || owner === undefined || !view.shown.includes(owner);
+}
+
+/** Gives a weapon a colour. A weapon that already has it gets this one's old colour. */
+export function recolor(view: View, id: string, slot: SeriesSlot): View {
+  if (!canTake(view, id, slot)) return view;
+  const old = view.slots[id];
+  const owner = ownerOf(view, slot);
+  const others = owner === undefined ? view.slots : withoutKey(view.slots, owner);
+  const swapped = owner === undefined || old === undefined ? {} : { [owner]: old };
+  return { ...view, slots: { ...others, ...swapped, [id]: slot } };
+}
+
 export const hide = (view: View, id: string): View => ({
   ...view,
   shown: view.shown.filter((other) => other !== id),

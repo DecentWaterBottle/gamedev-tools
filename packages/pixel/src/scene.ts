@@ -1,5 +1,5 @@
 import { drawNumber, rectOn } from './draw.ts';
-import { MUZZLE, type GunId } from './guns.ts';
+import { CASELESS, FLASHLESS, MUZZLE, type GunId } from './guns.ts';
 import { PALETTES, paintScenery, SLIDE, type Scenery, type Theme } from './scenery.ts';
 import { drawFlash, drawHealth, drawSandbags, drawShooter, drawTarget } from './sprites.ts';
 
@@ -202,16 +202,16 @@ export function createScene(options: Options) {
       if (lane.fired > before) {
         const gap = (shotTimes[lane.fired] ?? Infinity) - (shotTimes[lane.fired - 1] ?? 0);
         lane.pace = Math.min(1, (gap * slowdown()) / RECOIL_MS);
-        // A spent case
-        sparks.push({
-          x: left() + 6,
-          y: y - 1,
-          vx: -25 - Math.random() * 15,
-          vy: -55 - Math.random() * 20,
-          age: 0,
-          life: 600,
-          color: '#ffcf4a',
-        });
+        if (!CASELESS.has(lane.gun))
+          sparks.push({
+            x: left() + 6,
+            y: y - 1,
+            vx: -25 - Math.random() * 15,
+            vy: -55 - Math.random() * 20,
+            age: 0,
+            life: 600,
+            color: '#ffcf4a',
+          });
       }
 
       lane.tracers = lane.tracers.map((age) => age + ms);
@@ -307,7 +307,7 @@ export function createScene(options: Options) {
       const recoil = sinceShot < 70 ? 2 : sinceShot < 140 ? 1 : 0;
       drawShooter(rect, left(), y, lane.gun, color, recoil);
       drawSandbags(rect, left() + 6, y + 2);
-      if (sinceShot < 90) {
+      if (sinceShot < 90 && !FLASHLESS.has(lane.gun)) {
         drawFlash(rect, muzzle, y - 14, Math.floor(sinceShot / 30));
       }
       for (const age of lane.tracers) {

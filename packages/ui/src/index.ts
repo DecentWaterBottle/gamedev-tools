@@ -10,5 +10,11 @@ export { HelpDialog } from './HelpDialog.tsx';
 export { InfoTip } from './InfoTip.tsx';
 export { ColorKey, Pane, SubHeading } from './Pane.tsx';
 export { SegmentedControl } from './SegmentedControl.tsx';
-export { nextSeriesSlot, SERIES_SLOTS, seriesColor, type SeriesSlot } from './series.ts';
+export {
+  nextSeriesSlot,
+  SERIES_NAMES,
+  SERIES_SLOTS,
+  seriesColor,
+  type SeriesSlot,
+} from './series.ts';
 export { useTheme, type Theme } from './theme.ts';

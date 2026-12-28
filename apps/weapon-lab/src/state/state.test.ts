@@ -17,6 +17,7 @@ import {
   renameWeapon,
   resetTo,
   setArchetype,
+  setIcon,
   setMaxMetres,
   setMultiplier,
   setProtects,
@@ -26,7 +27,7 @@ import { fileName, openText, sample, toText } from './files.ts';
 import { selectedWeapon, weaponsOf, type Lab, type LabProject } from './lab.ts';
 import { PRESETS } from './presets.ts';
 import { restore, save } from './saved.ts';
-import { hide, show, viewFor } from './view.ts';
+import { canTake, hide, recolor, show, viewFor } from './view.ts';
 
 const lab = (): Lab => ({ ...sample(), undo: null });
 
@@ -149,6 +150,27 @@ describe('chart colours', () => {
     const view = show(hide(state.view, 'carbine'), id);
     expect(view.slots[id]).toBe(state.view.slots.carbine);
     expect(view.slots).not.toHaveProperty('carbine');
+  });
+
+  it('takes a free colour, or swaps with the weapon that has it', () => {
+    const { view } = lab();
+    const { carbine, 'compact-smg': smg } = view.slots;
+    if (carbine === undefined || smg === undefined) throw new Error('Expected colours');
+    expect(recolor(view, 'carbine', 8).slots).toEqual({ ...view.slots, carbine: 8 });
+    const swapped = { ...view.slots, carbine: smg, 'compact-smg': carbine };
+    expect(recolor(view, 'carbine', smg).slots).toEqual(swapped);
+    expect(recolor(view, 'carbine', carbine).slots).toEqual(view.slots);
+  });
+
+  it('never takes a colour off the chart', () => {
+    const { project, view } = withWeapons(12);
+    const id = weaponsOf(project).find((w) => !(w.id in view.slots))?.id ?? '';
+    const slot = view.slots.carbine ?? 1;
+    expect(canTake(view, id, slot)).toBe(false);
+    expect(recolor(view, id, slot)).toBe(view);
+    const { slots } = recolor(hide(view, 'carbine'), id, slot);
+    expect(slots[id]).toBe(slot);
+    expect(slots).not.toHaveProperty('carbine');
   });
 });
 
@@ -298,6 +320,16 @@ describe('view', () => {
       bodyPartId: 'head',
       metres: 100,
     });
+  });
+});
+
+describe('icons', () => {
+  it('sets one, keeps it in the file, and goes back to automatic', () => {
+    const before = lab();
+    const state = setIcon(before, 'bow');
+    expect(selectedWeapon(state).weapon.icon).toBe('bow');
+    expect(openText(toText(state.project))).toEqual({ ok: true, project: state.project });
+    expect(setIcon(state, null).project).toEqual(before.project);
   });
 });
 

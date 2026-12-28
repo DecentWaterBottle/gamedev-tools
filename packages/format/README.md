@@ -22,8 +22,6 @@ changes how they are shown.
 
 ## Changing the format
 
-Version 0 is a draft. The first release will be version 1.
-
 1. Change the schema in `src/schema.ts`.
 2. Raise `FORMAT_VERSION` in `src/version.ts` and add a migration. For a new optional field the
    migration can return the file as it is.
