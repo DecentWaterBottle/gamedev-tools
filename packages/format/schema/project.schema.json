@@ -93,6 +93,10 @@
             "type": "string",
             "minLength": 1
           },
+          "price": {
+            "type": "number",
+            "minimum": 0
+          },
           "weapon": {
             "type": "object",
             "properties": {
@@ -425,6 +429,241 @@
         ],
         "additionalProperties": {}
       }
+    },
+    "economy": {
+      "type": "object",
+      "properties": {
+        "moneyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "startingMoney": {
+          "type": "number",
+          "minimum": 0
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minutes": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "show": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "minutes",
+            "show"
+          ],
+          "additionalProperties": {}
+        },
+        "income": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "icon": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "share": {
+                "type": "boolean"
+              },
+              "times": {
+                "type": "number",
+                "minimum": 0
+              },
+              "from": {
+                "type": "number",
+                "minimum": 0
+              },
+              "afterItemId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+              },
+              "varies": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "growth": {
+                "type": "number",
+                "minimum": -100
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "amount",
+              "share",
+              "times",
+              "from",
+              "varies",
+              "growth"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "icon": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "share": {
+                "type": "boolean"
+              },
+              "times": {
+                "type": "number",
+                "minimum": 0
+              },
+              "from": {
+                "type": "number",
+                "minimum": 0
+              },
+              "afterItemId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+              },
+              "varies": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "growth": {
+                "type": "number",
+                "minimum": -100
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "amount",
+              "share",
+              "times",
+              "from",
+              "varies",
+              "growth"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+              },
+              "from": {
+                "type": "number",
+                "minimum": 0
+              },
+              "earns": {
+                "type": "number",
+                "minimum": -100
+              },
+              "costs": {
+                "type": "number",
+                "minimum": -100
+              }
+            },
+            "required": [
+              "itemId",
+              "from",
+              "earns",
+              "costs"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "playerTypes": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "colour": {
+                "type": "string",
+                "minLength": 1
+              },
+              "earns": {
+                "type": "number",
+                "minimum": 0
+              },
+              "spends": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "earns",
+              "spends"
+            ],
+            "additionalProperties": {}
+          }
+        }
+      },
+      "required": [
+        "moneyName",
+        "startingMoney",
+        "session",
+        "income",
+        "costs",
+        "goals",
+        "playerTypes"
+      ],
+      "additionalProperties": {}
     }
   },
   "required": [

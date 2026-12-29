@@ -104,6 +104,8 @@ export const Item = z.looseObject({
   icon: z.string().min(1).optional(),
   /** Such as "common" or "rare". Tools treat one they don't know as "common". */
   rarity: z.string().min(1).optional(),
+  /** What players pay for it, in the economy's money. */
+  price: notNegative.optional(),
   /** Present when the item is a weapon. */
   weapon: WeaponStats.optional(),
 });
@@ -147,6 +149,61 @@ export const LootTable = z
     path: ['picksMin'],
   });
 
+/** A way players earn or spend money. */
+export const EconomyFlow = z.looseObject({
+  id: z.string().min(1),
+  name,
+  /** Name of a built-in drawing, such as "coins". Tools treat it like a weapon's `icon`. */
+  icon: z.string().min(1).optional(),
+  /** Money each time, or a percentage of everything earned when `share` is true. */
+  amount: notNegative,
+  share: z.boolean(),
+  /** How many times an hour it happens, on average. Not used for a share. */
+  times: notNegative,
+  /** Hours of play before it begins. */
+  from: notNegative,
+  /** The item that has to be bought before it begins. `from` is then not used. */
+  afterItemId: ItemId.optional(),
+  /** How far the amount can be from its usual size, in percent. */
+  varies: z.number().min(0).max(100),
+  /** Percent the amount changes by every 10 hours. */
+  growth: z.number().min(-100),
+});
+
+/** An item players save up for. Its price is the item's own `price`. */
+export const EconomyGoal = z.looseObject({
+  itemId: ItemId,
+  /** Hours of play before it can be bought. */
+  from: notNegative,
+  /** Percent added to everything earned, and spent, once it's bought. */
+  earns: z.number().min(-100),
+  costs: z.number().min(-100),
+});
+
+export const PlayerType = z.looseObject({
+  id: z.string().min(1),
+  name,
+  /** Name of a chart colour, such as "blue". Tools treat it like a weapon's `icon`. */
+  colour: z.string().min(1).optional(),
+  /** Percent of the normal amounts. */
+  earns: notNegative,
+  spends: notNegative,
+});
+
+/** What players earn and spend. All times are in hours of play. */
+export const Economy = z.looseObject({
+  /** What the game calls its money. */
+  moneyName: name,
+  startingMoney: notNegative,
+  /** One go at the game, such as a raid. Tools can show times in these instead of hours. */
+  session: z.looseObject({ name, minutes: z.number().positive(), show: z.boolean() }),
+  income: z.array(EconomyFlow),
+  costs: z.array(EconomyFlow),
+  /** In the order players buy them. */
+  goals: z.array(EconomyGoal),
+  playerTypes: z.array(PlayerType).min(1),
+});
+
 /** How values are shown. Stored values are always metres, seconds and rounds per minute. */
 export const DisplayUnits = z.looseObject({
   distance: z.enum(['m', 'cm', 'ft', 'yd']),
@@ -170,6 +227,7 @@ export const Project = z
     items: z.array(Item),
     damageModel: DamageModel.optional(),
     lootTables: z.array(LootTable).optional(),
+    economy: Economy.optional(),
   })
   .refine((project) => project.minReaderVersion <= project.formatVersion, {
     error: 'minReaderVersion cannot be higher than formatVersion',
@@ -189,5 +247,7 @@ export type WeaponStats = z.infer<typeof WeaponStats>;
 export type Item = z.infer<typeof Item>;
 export type LootEntry = z.infer<typeof LootEntry>;
 export type LootTable = z.infer<typeof LootTable>;
+export type EconomyFlow = z.infer<typeof EconomyFlow>;
+export type Economy = z.infer<typeof Economy>;
 export type DisplayUnits = z.infer<typeof DisplayUnits>;
 export type Project = z.infer<typeof Project>;

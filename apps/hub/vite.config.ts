@@ -22,6 +22,7 @@ export default defineConfig({
     proxy: {
       '/weapon-lab/': { target: 'http://localhost:5174', ws: true },
       '/scope-cutter/': { target: 'http://localhost:5175', ws: true },
+      '/economy-sim/': { target: 'http://localhost:5178', ws: true },
       '/loot-tables/': { target: 'http://localhost:5177', ws: true },
     },
   },

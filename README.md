@@ -9,6 +9,8 @@ Free, open-source browser tools for game developers. They run at
   ship.
 - [Loot Tables](https://tools.jackcarter.dev/loot-tables/): set what crates and enemies drop, and see
   how long rare items take to find.
+- [Economy Simulator](https://tools.jackcarter.dev/economy-sim/): set prices by when players can
+  afford things.
 
 **Status:** early development. The project file format can still change.
 

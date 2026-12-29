@@ -239,8 +239,8 @@ export function App() {
                   : 'This browser is not letting the page save, so your work is lost when you close it. Download a copy from Import / export.'}
               </p>
               <p>
-                Weapon Lab uses the same kind of file, so each tool can open the other&apos;s.
-                Weapon Lab only opens files with weapons in them.
+                Weapon Lab and Economy Simulator use the same kind of file, so each tool can open
+                the others&apos;. Weapon Lab only opens files with weapons in them.
               </p>
             </>
           ),

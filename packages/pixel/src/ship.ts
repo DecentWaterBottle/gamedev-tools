@@ -36,6 +36,22 @@ interface ShipOptions {
   pixel?: (width: number) => number;
 }
 
+/** Packs crates into rows, with the widest row at the bottom so none of them hang in the air. */
+export function stack(crates: readonly { id: string; width: number }[], deck = DECK) {
+  const rows: { width: number; spots: { id: string; x: number }[] }[] = [];
+  for (const { id, width } of crates) {
+    let row = rows.at(-1);
+    if (!row || row.width + 1 + width > deck) rows.push((row = { width: -1, spots: [] }));
+    row.spots.push({ id, x: row.width + 1 });
+    row.width += 1 + width;
+  }
+  rows.sort((a, b) => b.width - a.width);
+  const spots = new Map(
+    rows.flatMap((row, i) => row.spots.map(({ id, x }) => [id, { x, row: i }] as const)),
+  );
+  return { spots, rows: rows.length };
+}
+
 const usualPixel = (width: number) => (width < 440 ? 2 : width < 900 ? 3 : 4);
 
 /** A cargo ship with one crate for each feature. Cut features go overboard. */
@@ -60,18 +76,11 @@ export function createShip(canvas: HTMLCanvasElement, options: ShipOptions = {})
   const wantedX = () => width * (travel[1] - share() * (travel[1] - travel[0]));
   const wantedSink = () => share() * 4;
 
-  /** Packs the crates onto the deck in rows, from the bottom. */
+  /** Where each crate goes on the deck, and how tall they are. */
   function places() {
-    let [x, row] = [0, 0];
-    const spots = new Map<string, { x: number; row: number }>();
-    for (const crate of crates) {
-      if (!crate.kept) continue;
-      if (x > 0 && x + crate.width > DECK) [x, row] = [0, row + 1];
-      spots.set(crate.id, { x, row });
-      x += crate.width + 1;
-    }
+    const { spots, rows } = stack(crates.filter(({ kept }) => kept));
     // Thinner crates when there are many, so the pile stays in the picture
-    const size = Math.max(3, Math.min(9, Math.floor((waterline() - 18) / (row + 1))));
+    const size = Math.max(3, Math.min(9, Math.floor((waterline() - 18) / Math.max(1, rows))));
     return { spots, size };
   }
 

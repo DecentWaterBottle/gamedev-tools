@@ -1,15 +1,15 @@
-import type { Item } from '@gamedev-tools/format';
-import { loadText } from '@gamedev-tools/platform';
+import { savedProject, type Item } from '@gamedev-tools/format';
+import { loadText, watchStorage } from '@gamedev-tools/platform';
 import { Button, Pane } from '@gamedev-tools/ui';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import type { Picking } from './Editor.tsx';
-import { WEAPON_LAB_KEY, weaponLabProject } from './files.ts';
+import { OTHER_TOOLS } from './files.ts';
 import { ItemFields, rarityStyle } from './ItemFields.tsx';
 import { chanceOf } from './loot.ts';
 import {
   addItem,
-  addWeapons,
-  missingWeapons,
+  addItems,
+  missingItems,
   newItem,
   setItem,
   type Change,
@@ -17,12 +17,26 @@ import {
 } from './project.ts';
 import { percentText } from './text.ts';
 
-/** Changes made in another tab arrive as storage events. */
-function watchStorage(onChange: () => void) {
-  window.addEventListener('storage', onChange);
-  return () => {
-    window.removeEventListener('storage', onChange);
-  };
+/** Adds every item another tool saved in this browser. Hidden when there's nothing to add. */
+function AddFrom({
+  name,
+  storageKey,
+  project,
+  onChange,
+}: { name: string; storageKey: string } & Pick<ItemsProps, 'project' | 'onChange'>) {
+  const saved = useSyncExternalStore(watchStorage, () => loadText(storageKey));
+  const other = useMemo(() => savedProject(saved), [saved]);
+  const count = other ? missingItems(project, other).length : 0;
+  if (!other || count === 0) return null;
+  return (
+    <Button
+      onClick={() => {
+        onChange(addItems(other));
+      }}
+    >
+      Add {count} from {name}
+    </Button>
+  );
 }
 
 interface ItemsProps {
@@ -38,9 +52,6 @@ interface ItemsProps {
 export function Items({ project, onChange, onShow, onDelete, onPick }: ItemsProps) {
   const { items, lootTables } = project;
   const [search, setSearch] = useState('');
-  const saved = useSyncExternalStore(watchStorage, () => loadText(WEAPON_LAB_KEY));
-  const weaponLab = useMemo(() => weaponLabProject(saved), [saved]);
-  const weapons = weaponLab ? missingWeapons(project, weaponLab).length : 0;
   const shown = items.filter(({ name }) =>
     name.toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -68,15 +79,9 @@ export function Items({ project, onChange, onShow, onDelete, onPick }: ItemsProp
         >
           New item
         </Button>
-        {weaponLab && weapons > 0 && (
-          <Button
-            onClick={() => {
-              onChange(addWeapons(weaponLab));
-            }}
-          >
-            Add {weapons} from Weapon Lab
-          </Button>
-        )}
+        {OTHER_TOOLS.map(({ name, key }) => (
+          <AddFrom key={key} name={name} storageKey={key} {...{ project, onChange }} />
+        ))}
       </div>
       <div className="rows items">
         <div className="row head" aria-hidden="true">

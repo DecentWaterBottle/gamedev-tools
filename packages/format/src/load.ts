@@ -80,6 +80,17 @@ export function parseProject(text: string): LoadResult {
   return loadProject(raw);
 }
 
+/** The project inside what a tool saved in the browser, so tools can use each other's items. */
+export function savedProject(text: string | null): Project | null {
+  if (text === null) return null;
+  try {
+    const result = loadProject(z.object({ project: z.unknown() }).parse(JSON.parse(text)).project);
+    return result.ok ? result.project : null;
+  } catch {
+    return null;
+  }
+}
+
 const MAX_LISTED = 3;
 
 /** What is wrong with a file, for the person who opened it. */

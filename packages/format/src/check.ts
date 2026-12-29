@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Project, type LootTable } from './schema.ts';
+import { Project, type EconomyFlow, type LootTable } from './schema.ts';
 import { FORMAT_VERSION } from './version.ts';
 
 type Path = readonly (string | number)[];
@@ -99,6 +99,85 @@ function checkLootTables({ items, lootTables = [] }: Project): Diagnostic[] {
   ];
 }
 
+function checkEconomy({ items, economy }: Project): Diagnostic[] {
+  if (!economy) return [];
+  const { income, costs, goals, playerTypes } = economy;
+  const itemIds = new Set<string>(items.map(({ id }) => id));
+  const goalIds = goals.map(({ itemId }) => itemId);
+  const flows = [
+    ...income.map((flow, i) => ({ ...flow, path: ['economy', 'income', i] })),
+    ...costs.map((flow, i) => ({ ...flow, path: ['economy', 'costs', i] })),
+  ];
+  return [
+    ...findDuplicates(
+      flows.map(({ id }) => id),
+      'Economy ID',
+      (i) => [...(flows[i]?.path ?? []), 'id'],
+    ),
+    ...findDuplicates(goalIds, 'Economy item', (i) => ['economy', 'goals', i, 'itemId']),
+    ...findDuplicates(
+      playerTypes.map(({ id }) => id),
+      'Player type ID',
+      (i) => ['economy', 'playerTypes', i, 'id'],
+    ),
+    ...goalIds.flatMap((id, i): Diagnostic[] =>
+      itemIds.has(id)
+        ? []
+        : [
+            {
+              severity: 'error',
+              code: 'missing-reference',
+              message: `Item "${id}" does not exist`,
+              path: ['economy', 'goals', i, 'itemId'],
+            },
+          ],
+    ),
+    ...flows.flatMap(({ name, afterItemId, path }): Diagnostic[] =>
+      afterItemId === undefined || goalIds.includes(afterItemId)
+        ? []
+        : [
+            {
+              severity: 'error',
+              code: 'missing-reference',
+              message: `"${name}" waits for an item that players never buy`,
+              path: [...path, 'afterItemId'],
+            },
+          ],
+    ),
+  ];
+}
+
+/**
+ * The project without an item, or anything that needs it. What it unlocked in the economy is
+ * there from the start instead.
+ */
+export function withoutItem<P extends Project>(project: P, id: string): P {
+  const { items, lootTables, economy } = project;
+  const freed = (flow: EconomyFlow): EconomyFlow => {
+    if (flow.afterItemId !== id) return flow;
+    const { afterItemId: _, ...rest } = flow;
+    return rest;
+  };
+  return {
+    ...project,
+    items: items.filter((item) => item.id !== id),
+    ...(lootTables && {
+      lootTables: lootTables.map((table) => ({
+        ...table,
+        entries: table.entries.filter(({ itemId }) => itemId !== id),
+      })),
+    }),
+    ...(economy && {
+      economy: {
+        ...economy,
+        income: economy.income.map(freed),
+        costs: economy.costs.map(freed),
+        goals: economy.goals.filter(({ itemId }) => itemId !== id),
+      },
+    }),
+  };
+}
+
 /** Finds problems the schema can't: repeated IDs, broken references and likely typos. */
 export function checkProject(project: Project): Diagnostic[] {
   const { items, damageModel } = project;
@@ -147,6 +226,7 @@ export function checkProject(project: Project): Diagnostic[] {
       ),
     ),
     ...checkLootTables(project),
+    ...checkEconomy(project),
     // A newer file is expected to have fields this build doesn't know.
     ...(project.formatVersion <= FORMAT_VERSION ? findUnknownFields(Project, project, []) : []),
   ];

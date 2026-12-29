@@ -4,7 +4,6 @@ import {
   loadProject,
   parseProject,
   type LoadResult,
-  type Project,
 } from '@gamedev-tools/format';
 import { loadText, saveText } from '@gamedev-tools/platform';
 import { z } from 'zod';
@@ -69,17 +68,8 @@ export function restore(): Work {
 /** Returns whether it was saved. */
 export const save = (work: Work): boolean => saveText(KEY, JSON.stringify(work));
 
-/** Where Weapon Lab saves its work. Both tools are on the same site, so they share storage. */
-export const WEAPON_LAB_KEY = 'weapon-lab';
-
-/** The project inside what Weapon Lab saved. */
-export function weaponLabProject(text: string | null): Project | null {
-  if (text === null) return null;
-  try {
-    const { project } = z.object({ project: z.unknown() }).parse(JSON.parse(text));
-    const result = loadProject(project);
-    return result.ok ? result.project : null;
-  } catch {
-    return null;
-  }
-}
+/** The other tools with items, and where they save. All are on the same site, so they share storage. */
+export const OTHER_TOOLS = [
+  { name: 'Weapon Lab', key: 'weapon-lab' },
+  { name: 'Economy Simulator', key: 'economy-sim' },
+] as const;

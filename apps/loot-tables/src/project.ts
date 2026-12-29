@@ -3,6 +3,7 @@ import {
   ItemId,
   LootTableId,
   lootTableLeadsTo,
+  withoutItem,
   type Item,
   type LootEntry,
   type LootTable,
@@ -108,20 +109,11 @@ export const setItemIcon =
     return setItem(id, { icon, ...(unnamed && label !== undefined && { name: label }) })(project);
   };
 
-const withoutDrops = (project: LootProject, gone: (entry: LootEntry) => boolean) =>
-  project.lootTables.map((table) => ({
-    ...table,
-    entries: table.entries.filter((entry) => !gone(entry)),
-  }));
-
-/** Also removes it from every table. */
+/** Also removes it from everything that uses it. */
 export const deleteItem =
   (id: string): Change =>
-  (project) => ({
-    ...project,
-    items: project.items.filter((item) => item.id !== id),
-    lootTables: withoutDrops(project, ({ itemId }) => itemId === id),
-  });
+  (project) =>
+    withoutItem(project, id);
 
 /** Also removes it from the tables that open it. The last table stays. */
 export const deleteTable =
@@ -131,9 +123,12 @@ export const deleteTable =
       ? project
       : {
           ...project,
-          lootTables: withoutDrops(project, ({ tableId }) => tableId === id).filter(
-            (table) => table.id !== id,
-          ),
+          lootTables: project.lootTables
+            .filter((table) => table.id !== id)
+            .map((table) => ({
+              ...table,
+              entries: table.entries.filter(({ tableId }) => tableId !== id),
+            })),
         };
 
 /** The items a table doesn't list yet, and the tables it can open without going round in circles. */
@@ -149,20 +144,20 @@ export function canAdd({ items, lootTables }: LootProject, table: LootTable) {
   };
 }
 
-/** The weapons of another project that this one doesn't have. */
-export function missingWeapons(project: LootProject, other: Project): Item[] {
+/** The items of another project that this one doesn't have. */
+export function missingItems(project: LootProject, other: Project): Item[] {
   const have = new Set<string>(project.items.map(({ id }) => id));
-  return other.items.filter(({ id, weapon }) => weapon !== undefined && !have.has(id));
+  return other.items.filter(({ id }) => !have.has(id));
 }
 
-/** Adds them with their stats, so the file also opens in Weapon Lab. */
-export const addWeapons =
+/** Adds them with everything the other tools know about them, such as a weapon's stats. */
+export const addItems =
   (other: Project): Change =>
   (project) => {
     const damageModel = project.damageModel ?? other.damageModel;
     return {
       ...project,
-      items: [...project.items, ...missingWeapons(project, other)],
+      items: [...project.items, ...missingItems(project, other)],
       ...(damageModel && { damageModel }),
     };
   };

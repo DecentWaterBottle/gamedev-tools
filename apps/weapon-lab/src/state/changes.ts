@@ -1,6 +1,7 @@
 import {
   ArmourClassId,
   ItemId,
+  withoutItem,
   type ArmourClass,
   type BodyPart,
   type Curve,
@@ -84,7 +85,7 @@ export function deleteWeapon(lab: Lab): Lab {
   const neighbour = weapons[index + 1] ?? weapons[index - 1];
   if (!neighbour) return lab;
   return undoable(lab, `Deleted ${weapon.name}.`, {
-    project: { ...project, items: project.items.filter((item) => item !== weapon) },
+    project: withoutItem(project, weapon.id),
     view: {
       ...view,
       selected: neighbour.id,

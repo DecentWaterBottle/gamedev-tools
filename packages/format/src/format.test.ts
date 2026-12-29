@@ -8,6 +8,8 @@ import {
   MIN_READER_VERSION,
   parseProject,
   projectJsonSchema,
+  savedProject,
+  withoutItem,
   type Project,
 } from './index.ts';
 import { migrate, migrations, type Migration } from './version.ts';
@@ -111,6 +113,11 @@ describe('loading', () => {
   });
 });
 
+it('finds the project a tool saved in the browser', () => {
+  expect(savedProject(JSON.stringify({ project: example, view: {} }))).toEqual(example);
+  for (const text of [null, '{', '{"project":1}']) expect(savedProject(text)).toBeNull();
+});
+
 describe('versions', () => {
   it('opens a newer file that allows it, and keeps its version numbers', () => {
     const file = edited((f) => {
@@ -128,7 +135,7 @@ describe('versions', () => {
     expect(loadProject(file)).toMatchObject({ ok: false, reason: 'too-new' });
   });
 
-  it.each([0, 1])('opens a version %i file', (version) => {
+  it.each([0, 1, 2, 3])('opens a version %i file', (version) => {
     const file = edited((f) => (f.formatVersion = version));
     expect(loadProject(file)).toEqual({ ok: true, project: example, migratedFrom: version });
   });
@@ -264,6 +271,64 @@ describe('checkProject', () => {
         ['endless-loop', 'lootTables.0'],
         ['endless-loop', 'lootTables.1'],
       ]);
+    });
+  });
+
+  describe('economy', () => {
+    const flow = { name: 'x', amount: 1, share: false, times: 1, from: 0, varies: 0, growth: 0 };
+    const goal = { from: 0, earns: 0, costs: 0 };
+    const economy = {
+      moneyName: 'gold',
+      startingMoney: 0,
+      session: { name: 'raid', minutes: 30, show: false },
+      income: [
+        { ...flow, id: 'a' },
+        { ...flow, id: 'b', afterItemId: 'medkit' },
+      ],
+      costs: [{ ...flow, id: 'c' }],
+      goals: [
+        { ...goal, itemId: 'medkit' },
+        { ...goal, itemId: 'carbine' },
+      ],
+      playerTypes: [{ id: 'p', name: 'Player', earns: 100, spends: 100 }],
+    };
+
+    it('accepts items that exist', () => {
+      expect(check((f) => (f.economy = economy))).toEqual([]);
+    });
+
+    it('finds missing items and repeated IDs', () => {
+      expect(
+        check((f) => {
+          f.economy = {
+            ...economy,
+            costs: [{ ...flow, id: 'a', afterItemId: 'marksman' }],
+            goals: [...economy.goals, { ...goal, itemId: 'no' }, { ...goal, itemId: 'medkit' }],
+          };
+        }),
+      ).toEqual([
+        ['duplicate-id', 'economy.costs.0.id'],
+        ['duplicate-id', 'economy.goals.3.itemId'],
+        ['missing-reference', 'economy.goals.2.itemId'],
+        ['missing-reference', 'economy.costs.0.afterItemId'],
+      ]);
+    });
+
+    it('stays correct when an item is deleted', () => {
+      const entry = { id: '1', itemId: 'medkit', always: false, weight: 1, min: 1, max: 1 };
+      const table = { id: 't', name: 't', picksMin: 1, picksMax: 1, nothingWeight: 0 };
+      const project = load(
+        edited((f) => {
+          f.economy = economy;
+          f.lootTables = [{ ...table, entries: [entry] }];
+        }),
+      );
+      const next = withoutItem(project, 'medkit');
+      expect(checkProject(next)).toEqual([]);
+      expect(next.items).toHaveLength(project.items.length - 1);
+      expect(next.lootTables?.[0]?.entries).toEqual([]);
+      expect(next.economy?.goals.map(({ itemId }) => itemId)).toEqual(['carbine']);
+      expect(next.economy?.income[1]).not.toHaveProperty('afterItemId');
     });
   });
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { loadProject, type Curve } from '@gamedev-tools/format';
+import { ItemId, loadProject, LootTableId, type Curve } from '@gamedev-tools/format';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   addArmour,
@@ -364,4 +364,14 @@ describe('saving in the browser', () => {
     expect(restore()).toEqual(sample());
     expect(localStorage.getItem('weapon-lab.unreadable')).toBe(text);
   });
+});
+
+it('takes a deleted weapon out of the loot tables too', () => {
+  const before = lab();
+  const itemId = ItemId.parse(before.view.selected);
+  const entry = { id: '1', itemId, always: false, weight: 1, min: 1, max: 1 };
+  const table = { name: 't', picksMin: 1, picksMax: 1, nothingWeight: 0, entries: [entry] };
+  const lootTables = [{ ...table, id: LootTableId.parse('t') }];
+  const { project } = deleteWeapon({ ...before, project: { ...before.project, lootTables } });
+  expect(project.lootTables?.[0]?.entries).toEqual([]);
 });

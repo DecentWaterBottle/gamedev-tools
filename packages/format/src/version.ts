@@ -1,5 +1,5 @@
 /** The format version this build writes. Raise it with every change to saved files. */
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 /**
  * The oldest format version that can safely read what this build writes. Raise it only when an
@@ -19,6 +19,8 @@ export const migrations: readonly Migration[] = [
   // Version 2 added the optional `colour` of a weapon.
   (file) => file,
   // Version 3 added optional loot tables, and the `icon` and `rarity` of an item.
+  (file) => file,
+  // Version 4 added the optional economy, and the `price` of an item.
   (file) => file,
 ];
 

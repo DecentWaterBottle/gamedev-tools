@@ -2,6 +2,7 @@ import { createScene, createShip, type Cargo } from '@gamedev-tools/pixel';
 import { finishDate } from '@gamedev-tools/scope-cutter/plan';
 import { fightAt, FIGHTERS } from './duel.ts';
 import { lootTablesCard, lootTablesDemo } from './loot.ts';
+import { economyCard, economyDemo } from './economy.ts';
 import { element } from './page.ts';
 import { calm, cssColor, show, type Picture } from './show.ts';
 
@@ -90,7 +91,7 @@ function scopeCutterCard() {
   });
 }
 
-/** Tick and untick features to load and unload the big ship. */
+/** Drop features and bring them back to unload and load the big ship. */
 function scopeCutterDemo() {
   const canvas = element('ship', HTMLCanvasElement);
   const kept = FEATURES.map(() => true);
@@ -113,25 +114,34 @@ function scopeCutterDemo() {
   }
 
   element('scope-features', HTMLElement).append(
-    ...FEATURES.map(({ name, hours }, i) => {
+    ...FEATURES.map(({ name, hours, color }, i) => {
       const row = document.createElement('li');
-      const label = document.createElement('label');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = true;
-      box.autocomplete = 'off';
-      box.addEventListener('change', () => {
-        kept[i] = box.checked;
-        ship.load(cargo(kept));
-        if (calm.matches) ship.settle();
-        update();
-      });
+      const button = document.createElement('button');
+      button.type = 'button';
+      // The same colour as its crate on the ship
+      const crate = document.createElement('i');
+      crate.style.background = `var(${color})`;
       const title = document.createElement('span');
       title.textContent = name;
       const time = document.createElement('b');
       time.textContent = `${String(hours)} h`;
-      label.append(box, title, time);
-      row.append(label);
+      const sign = document.createElement('em');
+      button.append(crate, title, time, sign);
+      const label = () => {
+        const aboard = kept[i] ?? true;
+        button.className = aboard ? '' : 'dropped';
+        sign.textContent = aboard ? '×' : '+';
+        button.ariaLabel = `${aboard ? 'Drop' : 'Bring back'} ${name}, ${String(hours)} hours`;
+      };
+      button.addEventListener('click', () => {
+        kept[i] = !(kept[i] ?? true);
+        label();
+        ship.load(cargo(kept));
+        if (calm.matches) ship.settle();
+        update();
+      });
+      label();
+      row.append(button);
       return row;
     }),
   );
@@ -144,4 +154,6 @@ export function startTools() {
   scopeCutterDemo();
   lootTablesCard();
   lootTablesDemo();
+  economyCard();
+  economyDemo();
 }

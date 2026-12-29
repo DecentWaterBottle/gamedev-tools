@@ -1,17 +1,17 @@
-import { checkProject, type Project } from '@gamedev-tools/format';
+import { checkProject, type Project, savedProject } from '@gamedev-tools/format';
 import example from '@gamedev-tools/format/example.json';
 import { describe, expect, it } from 'vitest';
-import { openText, toText, weaponLabProject } from './files.ts';
+import { openText, toText } from './files.ts';
 import { chanceOf } from './loot.ts';
 import {
   addItem,
-  addWeapons,
+  addItems,
   canAdd,
   copyOf,
   deleteItem,
   deleteTable,
   dropTable,
-  missingWeapons,
+  missingItems,
   newItem,
   SAMPLE,
   setItemIcon,
@@ -95,21 +95,14 @@ describe('changes', () => {
 });
 
 describe('Weapon Lab', () => {
-  const lab = weaponLabProject(JSON.stringify({ project: example, view: {} })) as Project;
+  const lab = savedProject(JSON.stringify({ project: example, view: {} })) as Project;
 
-  it('reads its saved work, and ignores anything else', () => {
-    expect(lab.items).toHaveLength(example.items.length);
-    expect(weaponLabProject(null)).toBeNull();
-    expect(weaponLabProject('{')).toBeNull();
-    expect(weaponLabProject('{"project":1}')).toBeNull();
-  });
-
-  it('adds its weapons once, with what they need to open there', () => {
-    const count = missingWeapons(SAMPLE, lab).length;
-    const project = addWeapons(lab)(SAMPLE);
+  it('adds its items once, with what they need to open there', () => {
+    const count = missingItems(SAMPLE, lab).length;
+    const project = addItems(lab)(SAMPLE);
     expect(count).toBeGreaterThan(0);
     expect(project.items).toHaveLength(SAMPLE.items.length + count);
-    expect(missingWeapons(project, lab)).toEqual([]);
+    expect(missingItems(project, lab)).toEqual([]);
     expect(checkProject(project)).toEqual([]);
     expect(opened(project)).toEqual(project);
   });

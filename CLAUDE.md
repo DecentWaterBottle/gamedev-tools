@@ -83,3 +83,4 @@ The tool list, groups (data tools that share `packages/format` vs standalone too
 - [x] Weapon lab v1: damage model, falloff curves, armour, TTK/shots-to-kill charts across range, JSON export
 - [x] Scope cutter v1: feature list with a cut line, ship date, target date, JSON import/export
 - [x] Loot tables v1: weighted and nested tables, exact odds, crate opening, item list shared with Weapon Lab, JSON import/export
+- [x] Economy Simulator v1: prices by when players can afford things, unlocks, player types, counted in hours or games, items shared with Loot Tables and Weapon Lab, JSON import/export
