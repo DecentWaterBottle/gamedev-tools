@@ -13,7 +13,7 @@ import {
 import { FlowDetails } from './FlowDetails.tsx';
 import { IconButton } from './Icon.tsx';
 import { MoreButton, RemoveButton } from './More.tsx';
-import { place, ticksFor } from './Shop.tsx';
+import { place, TimeSlider, Track } from './Timeline.tsx';
 import { useUnit, type Unit } from './unit.ts';
 
 interface UnlocksProps {
@@ -30,9 +30,9 @@ interface UnlocksProps {
 }
 
 function effect(saved: number | null, unit: Unit) {
-  if (saved === null) return 'Needed to buy everything';
-  if (Math.round(saved / unit.size) === 0) return 'Makes no difference';
-  return `Everything ${unit.text(Math.abs(saved))} ${saved > 0 ? 'sooner' : 'later'}`;
+  if (saved === null) return 'They can’t buy everything without it';
+  if (Math.round(saved / unit.size) === 0) return 'Doesn’t really change anything';
+  return `${saved > 0 ? 'Saves' : 'Costs'} them ${unit.text(Math.abs(saved))}`;
 }
 
 /** Ways to earn that players only find later in the game. */
@@ -60,15 +60,13 @@ export function Unlocks({
     [economy, type, run, unlocks, unit],
   );
   const part = (hour: number) => Math.min(1, hour / axis);
-  const release = () => {
-    onHold(false);
-  };
   return (
     <div className="unlocks">
       <h3>Unlocks</h3>
       <p>
-        New ways to earn that players don’t have at the start, like a new area or something better
-        to sell. The green bar is when they have it.
+        Players often find new ways to earn as they get further into a game, like a new area to
+        explore or something better to sell. You can add those here. The green bar starts when they
+        find it.
       </p>
       {unlocks.length > 0 && (
         <div className="row goal head" aria-hidden="true">
@@ -76,7 +74,6 @@ export function Unlocks({
           <span />
           <span>Name</span>
           <span>Amount</span>
-          <span />
           <span>Unlocked</span>
         </div>
       )}
@@ -122,10 +119,7 @@ export function Unlocks({
                   }}
                 />
               </label>
-              <div className="track">
-                {ticksFor(axis, unit).map((tick) => (
-                  <i key={tick} className="rule" style={place({ from: part(tick) })} />
-                ))}
+              <Track now={now}>
                 <i
                   className="saving"
                   style={{
@@ -133,26 +127,18 @@ export function Unlocks({
                     background: 'var(--series-3)',
                   }}
                 />
-                <i className="now" style={place({ from: part(now) })} />
-                <input
-                  type="range"
-                  aria-label={`${name}, when it’s unlocked`}
-                  aria-valuetext={unit.text(from ?? axis)}
-                  min={0}
-                  max={axis}
+                <TimeSlider
+                  label={`${name}, when it’s unlocked`}
+                  text={unit.text(from ?? axis)}
+                  hour={from ?? axis}
                   step={unit.size}
-                  value={from ?? axis}
                   disabled={after !== null}
-                  onPointerDown={() => {
-                    onHold(true);
-                  }}
-                  onPointerUp={release}
-                  onPointerCancel={release}
-                  onChange={(event) => {
-                    onMove(id, event.target.valueAsNumber);
+                  onHold={onHold}
+                  onHour={(hour) => {
+                    onMove(id, hour);
                   }}
                 />
-              </div>
+              </Track>
               <div className="when">
                 <b>{from === null ? 'Never' : `After ${unit.text(from)}`}</b>
                 {from !== null && <span>{effects.get(id)}</span>}

@@ -21,7 +21,7 @@ export function FlowDetails({ economy, flow, cost, times, onChange }: FlowDetail
   return (
     <div className="details">
       <SegmentedControl
-        label={cost ? 'Players start paying this' : 'Players can do this'}
+        label={cost ? 'When do they start paying this?' : 'When can they start doing this?'}
         options={[
           { value: 'start', label: 'From the start' },
           { value: 'hours', label: `After some ${unit.many}` },
@@ -65,10 +65,10 @@ export function FlowDetails({ economy, flow, cost, times, onChange }: FlowDetail
       )}
       {cost && (
         <SegmentedControl
-          label="Amount is"
+          label="How is it worked out?"
           options={[
-            { value: 'fixed', label: 'Fixed' },
-            { value: 'share', label: '% of earnings' },
+            { value: 'fixed', label: 'A set amount' },
+            { value: 'share', label: 'A % of what they earn' },
           ]}
           value={flow.share ? 'share' : 'fixed'}
           onChange={(next) => {
@@ -89,7 +89,7 @@ export function FlowDetails({ economy, flow, cost, times, onChange }: FlowDetail
         />
       )}
       <NumberField
-        label="Amount varies by (± %)"
+        label="How much it varies (± %)"
         value={flow.varies}
         max={100}
         step={5}
@@ -98,7 +98,7 @@ export function FlowDetails({ economy, flow, cost, times, onChange }: FlowDetail
         }}
       />
       <NumberField
-        label={`Change every ${unit.text(10)} (%)`}
+        label={`How much it grows every ${unit.text(10)} (%)`}
         value={flow.growth}
         min={-90}
         max={200}

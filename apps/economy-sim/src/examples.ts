@@ -164,20 +164,59 @@ export const BLANK: Economy = {
   types: TYPES,
 };
 
+/** An item too cheap to save up for. */
+export interface Small {
+  id: string;
+  name: string;
+  icon: string;
+  price: number;
+}
+const small = (icon: string, name: string, price: number, id = icon): Small => ({
+  id,
+  name,
+  icon,
+  price,
+});
+
 export const EXAMPLES = [
-  { label: 'A shooter', about: 'Raids, loot and lost gear', icon: 'rifle', economy: SAMPLE },
-  { label: 'An RPG', about: 'Quests, monsters and unlocks', icon: 'sword', economy: RPG },
-  { label: 'A dungeon crawler', about: 'Short runs and upgrades', icon: 'skull', economy: DUNGEON },
+  {
+    label: 'A shooter',
+    about: 'Raids, loot, and losing your gear when you die',
+    icon: 'rifle',
+    economy: SAMPLE,
+    small: [
+      // The same items as in Loot Tables
+      small('ammo', 'Rifle ammo', 90),
+
+      small('medkit', 'Medkit', 350),
+    ],
+  },
+  {
+    label: 'An RPG',
+    about: 'Quests, monsters, and new places to earn later on',
+    icon: 'sword',
+    economy: RPG,
+    small: [small('potion-red', 'Health potion', 25), small('map', 'Region map', 60)],
+  },
+  {
+    label: 'A dungeon crawler',
+    about: 'Short runs with upgrades to buy in between',
+    icon: 'skull',
+    economy: DUNGEON,
+    small: [small('potion-red', 'Health potion', 45), small('key', 'Spare key', 80)],
+  },
   {
     label: 'A farming game',
-    about: 'Tools that open up new things to sell',
+    about: 'Better tools that give you new things to sell',
     icon: 'apple',
     economy: FARM,
+    small: [small('bread', 'Lunch', 25), small('boots', 'Rain boots', 300)],
   },
   {
     label: 'A blank game',
-    about: 'One way to earn and one thing to buy',
+    about: 'Just one way to earn and one thing to buy',
     icon: 'box',
     economy: BLANK,
+    small: [],
   },
 ] as const;

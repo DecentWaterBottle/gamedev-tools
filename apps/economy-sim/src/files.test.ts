@@ -121,7 +121,8 @@ describe('saving in the browser', () => {
   });
 
   it('knows an example from someone’s own work', () => {
-    save(workOn(FARM));
+    const { economy, small } = EXAMPLES[3];
+    save(workOn(economy, small));
     expect(isExample(restore())).toBe(true);
     expect(isExample(mine)).toBe(false);
   });

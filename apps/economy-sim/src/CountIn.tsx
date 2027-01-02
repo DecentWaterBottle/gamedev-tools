@@ -18,7 +18,7 @@ export function CountIn({
   return (
     <div className="count-in">
       <SegmentedControl
-        label="Count in"
+        label="Count time in"
         options={[
           { value: 'hours', label: 'Hours' },
           { value: 'games', label: many.charAt(0).toUpperCase() + many.slice(1) },
@@ -31,14 +31,14 @@ export function CountIn({
       {game.on && (
         <>
           <TextField
-            label="One is called"
+            label="What’s one called?"
             value={game.name}
             onChange={(name) => {
               set({ name });
             }}
           />
           <NumberField
-            label="Minutes each"
+            label="How many minutes?"
             value={game.minutes}
             min={GAME_MINUTES.min}
             max={GAME_MINUTES.max}

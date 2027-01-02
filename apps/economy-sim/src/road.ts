@@ -26,15 +26,69 @@ export interface Trip {
   owned: number;
   /** New ways to earn, and the hour each begins. */
   unlocks: readonly { id: string; icon: string; name: string; hour: number }[];
+  /** Set when it scrolls with a timeline. Then every shop stands exactly at its hour. */
+  view?: { zoom: number; shift: number };
 }
 
-const EDGE = 20;
+/** The space before the first hour and after the last. */
+export const EDGE = 20;
 const GAP = 38;
 const AWNINGS = ['#ec4647', '#3f70a8', '#6f9a4f', '#9887ef', '#c47f12'];
 const SHIRTS = ['#3f70a8', '#a92c31', '#5f4fb8', '#476b35', '#274a78'];
 
-/** Where each shop stands. Shops that would overlap are moved apart. */
-export function shopsAt({ stops, axis }: Pick<Trip, 'stops' | 'axis'>, width: number) {
+/** The width a road is drawn at, in screen pixels for each drawn one. */
+export const pixelFor = (width: number) => (width < 600 ? 2 : 3);
+
+const looks = new Map<string, number>();
+/** A number for each thing, so its shop and its bar have the same colour in any order. */
+function lookOf(id: string) {
+  const look = looks.get(id) ?? looks.size;
+  looks.set(id, look);
+  return look;
+}
+export const colorOf = (id: string) => AWNINGS[lookOf(id) % AWNINGS.length] ?? '';
+
+/** How fast the hills and trees go past, next to the road. */
+const FAR = 0.1;
+const NEAR = 1 / 3;
+
+/** Shops closer than this would cover each other's prices. */
+const CLOSE = 33;
+
+/** The shops with room to stand at their own hour. The dearest go first. */
+export function fitting(trip: Trip, width: number): ReadonlySet<string> {
+  const places = shopsAt(trip, width);
+  const all = trip.stops.map(({ id, price }, i) => ({ id, price, at: places[i] ?? 0 }));
+  const kept: typeof all = [];
+  for (const one of all.sort((a, b) => b.price - a.price))
+    if (kept.every(({ at }) => Math.abs(at - one.at) >= CLOSE)) kept.push(one);
+  return new Set(kept.map(({ id }) => id));
+}
+
+/** The same trip with only some of the shops on the road. */
+export function passing(trip: Trip, shown: ReadonlySet<string>): Trip {
+  const seen = ({ id }: Stop) => shown.has(id);
+  return {
+    ...trip,
+    stops: trip.stops.filter(seen),
+    owned: trip.stops.slice(0, trip.owned).filter(seen).length,
+  };
+}
+
+/** Where an hour is on a road that scrolls. */
+function spotOf({ zoom, shift }: { zoom: number; shift: number }, part: number, width: number) {
+  return EDGE + part * (width * zoom - EDGE * 2) - shift * width * zoom;
+}
+
+/** How far along a road that scrolls is. */
+const scrolledBy = ({ view }: Trip, width: number) => (view ? view.shift * view.zoom * width : 0);
+
+/** Where each shop stands. Shops that would overlap are moved apart, unless the road scrolls. */
+export function shopsAt(
+  { stops, axis, view }: Pick<Trip, 'stops' | 'axis' | 'view'>,
+  width: number,
+) {
+  if (view) return stops.map(({ hour }) => spotOf(view, Math.min(1, (hour ?? axis) / axis), width));
   const room = width - EDGE * 2;
   const gap = Math.min(GAP, room / Math.max(1, stops.length));
   const places = stops.map(({ hour }) => EDGE + (Math.min(axis, hour ?? axis) / axis) * room);
@@ -50,6 +104,7 @@ export function shopsAt({ stops, axis }: Pick<Trip, 'stops' | 'axis'>, width: nu
 
 /** Where on the road an hour is, so they reach each shop just as they can pay. */
 export function placeOf(trip: Trip, width: number, at: number) {
+  if (trip.view) return spotOf(trip.view, Math.min(1, at / trip.axis), width);
   const places = shopsAt(trip, width);
   let [fromHour, fromX] = [0, 6];
   const legs = trip.stops.flatMap(({ hour }, i) =>
@@ -79,8 +134,9 @@ function drawShop(
   sold: boolean,
   bob: number,
   priced: boolean,
+  faded: boolean,
 ) {
-  const awning = sold ? '#7f8894' : (AWNINGS[i % AWNINGS.length] ?? '');
+  const awning = faded ? '#7f8894' : (AWNINGS[i % AWNINGS.length] ?? '');
   rect(x - 17, y - 1, 34, 2, 'rgba(0,0,0,.35)');
   rect(x - 15, y - 38, 2, 38, '#5d3a1c');
   rect(x + 13, y - 38, 2, 38, '#5d3a1c');
@@ -161,7 +217,7 @@ interface RoadOptions {
 
 export function createRoad(
   canvas: HTMLCanvasElement,
-  { pixel = (width) => (width < 600 ? 2 : 3), floor: FLOOR = 52, sunAt = 0.7 }: RoadOptions = {},
+  { pixel = pixelFor, floor: FLOOR = 52, sunAt = 0.7 }: RoadOptions = {},
 ) {
   const context = canvas.getContext('2d');
   let scenery: Scenery | null = null;
@@ -169,10 +225,11 @@ export function createRoad(
   let [width, height, total, stride, moving, hop] = [0, 0, 0, 0, 0, 0];
   let trip: Trip = { stops: [], axis: 1, hour: 0, money: 0, owned: 0, unlocks: [] };
   let shops: number[] = [];
-  /** So a shop keeps its colours when the order changes. */
-  const looks = new Map<string, number>();
   let x = 0;
   let bits: Bit[] = [];
+  let still = false;
+  /** How far along the road the painted hills reach. */
+  let painted = 0;
   /** The thing just bought, on its way into the sack. */
   let prize: { icon: string; x: number; y: number; age: number } | null = null;
 
@@ -187,6 +244,23 @@ export function createRoad(
       });
   };
 
+  const paint = () => {
+    scenery = paintScenery(width, height - FLOOR, theme, {
+      scale: 0.8,
+      sunAt,
+      sunHeight: 0.45,
+      farRoom: Math.ceil(painted * FAR),
+      nearRoom: Math.ceil(painted * NEAR),
+    });
+  };
+  /** Paints more hills when the road gets longer. */
+  const reach = () => {
+    const long = trip.view ? (trip.view.zoom - 1) * width : 0;
+    if (long <= painted) return false;
+    painted = Math.ceil(long * 1.25);
+    return true;
+  };
+
   function step(ms: number) {
     total += ms;
     const ease = Math.min(1, ms / 90);
@@ -196,10 +270,12 @@ export function createRoad(
       return from + (target - from) * ease;
     });
     const to = playerAt(trip, width);
-    const by = (to - x) * ease;
+    // Right above the chart's own line, when there is one
+    const by = (to - x) * (trip.view ? 1 : ease);
     x += by;
     moving = Math.abs(by) > 0.04 ? 160 : Math.max(0, moving - ms);
-    stride = moving > 0 ? stride + ms / 75 : 0;
+    // The legs keep up with the ground, so a slow walk looks slow
+    stride = moving > 0 ? stride + Math.min(ms / 75, Math.abs(by) / 2) : 0;
     hop = Math.max(0, hop - ms);
     for (const bit of bits) {
       bit.vy += ms * 0.2;
@@ -223,12 +299,15 @@ export function createRoad(
       rect(at, 7 + ((i * 7) % 16), 26, 3, colors.cloud);
       rect(at + 6, 4 + ((i * 7) % 16), 12, 3, colors.cloud);
     }
-    context.drawImage(scenery.far, 0, 0);
-    context.drawImage(scenery.near, 0, 0);
+    const along = scrolledBy(trip, width);
+    const passed = still ? 0 : along;
+    context.drawImage(scenery.far, -Math.round(passed * FAR), 0);
+    context.drawImage(scenery.near, -Math.round(passed * NEAR), 0);
     rect(0, floor, width, FLOOR, colors.ground);
     rect(0, floor, width, 1, colors.edge);
     rect(0, floor + 7, width, 9, colors.lane);
-    for (let at = 4; at < width; at += 14) rect(at, floor + 11, 6, 1, colors.edge);
+    for (let at = 4 - Math.round(along % 14); at < width; at += 14)
+      rect(at, floor + 11, 6, 1, colors.edge);
 
     // Prices would cover each other when there's no room between the shops
     const priced = shopsAt(trip, width).every(
@@ -238,17 +317,20 @@ export function createRoad(
       const bob = Math.sin(total / 500 + i * 2) > 0 ? 1 : 0;
       drawShop(
         rect,
-        Math.round(shops[i] ?? 0),
+        // Rounded together, or they'd shake as they scroll
+        Math.round((shops[i] ?? 0) + along) - Math.round(along),
         floor + 5,
-        looks.get(stop.id) ?? i,
+        lookOf(stop.id),
         stop,
         i < trip.owned,
         bob,
         priced,
+        // Beside a chart it keeps its colour, to match its bar
+        i < trip.owned && !trip.view,
       );
     });
     for (const { icon, hour } of trip.unlocks) {
-      const at = Math.round(placeOf(trip, width, hour));
+      const at = Math.round(placeOf(trip, width, hour) + along) - Math.round(along);
       const found = trip.hour >= hour;
       // A dotted line up to the road, so it's clear where they come across it
       for (let y = floor + 17; y < height - 19; y += 3)
@@ -284,12 +366,26 @@ export function createRoad(
           trip.hour < hour && hour <= next.hour && next.hour - trip.hour < next.axis / 20,
       );
       const icon = next.stops[trip.owned]?.icon;
+      const resized = trip.view?.zoom !== next.view?.zoom;
+      const by = resized ? 0 : scrolledBy(next, width) - scrolledBy(trip, width);
+      // Everything on the road moves with the timeline
+      shops = shops.map((from) => from - by);
+      bits = bits.map((bit) => ({ ...bit, x: bit.x - by }));
+      if (prize) prize = { ...prize, x: prize.x - by };
+      x -= by;
       const at = shops[trip.owned];
       const old = new Map(trip.stops.map(({ id }, i) => [id, shops[i]]));
       trip = next;
+      still = calm;
+      if (scenery && reach()) paint();
       const targets = shopsAt(trip, width);
       shops = trip.stops.map(({ id }, i) => old.get(id) ?? targets[i] ?? 0);
-      for (const { id } of trip.stops) if (!looks.has(id)) looks.set(id, looks.size);
+      if (resized) shops = targets;
+      if (resized || (trip.view && trip.hour === 0)) {
+        x = playerAt(trip, width);
+        bits = [];
+        prize = null;
+      }
       if (calm) {
         shops = shopsAt(trip, width);
         x = playerAt(trip, width);
@@ -309,11 +405,9 @@ export function createRoad(
       const size = pixel(canvas.clientWidth);
       width = canvas.width = Math.max(1, Math.round(canvas.clientWidth / size));
       height = canvas.height = Math.max(1, Math.round(canvas.clientHeight / size));
-      scenery = paintScenery(width, height - FLOOR, theme, {
-        scale: 0.8,
-        sunAt,
-        sunHeight: 0.45,
-      });
+      painted = 0;
+      reach();
+      paint();
       shops = shopsAt(trip, width);
       x = playerAt(trip, width);
       draw();

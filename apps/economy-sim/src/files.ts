@@ -9,7 +9,7 @@ import { loadText, saveText } from '@gamedev-tools/platform';
 import { SERIES_SLOTS } from '@gamedev-tools/ui';
 import { z } from 'zod';
 import { GAME_MINUTES, MOST_HOURS, MOST_MONEY, MOST_TYPES } from './economy.ts';
-import { EXAMPLES, SAMPLE } from './examples.ts';
+import { EXAMPLES } from './examples.ts';
 import { projectOf, workFrom, workOn, type Work } from './project.ts';
 
 const id = z.string().min(1);
@@ -48,6 +48,8 @@ const Limits = z.object({
   goals: z.array(
     z.object({ id, name, icon, price: money, from: hour, earns: extra, costs: extra }),
   ),
+  /** Of everything in the project. */
+  prices: z.array(money),
   types: z
     .array(
       z.object({
@@ -73,7 +75,10 @@ function forEconomy(result: LoadResult): OpenResult {
   );
   if (problem) return { ok: false, message: `${problem.message}.` };
   const work = workFrom(project);
-  const issue = Limits.safeParse(work.economy).error?.issues[0];
+  const issue = Limits.safeParse({
+    ...work.economy,
+    prices: project.items.map(({ price = 0 }) => price),
+  }).error?.issues[0];
   return issue
     ? {
         ok: false,
@@ -92,12 +97,13 @@ const UNREADABLE_KEY = 'economy-sim.unreadable';
 /** The work saved in this browser, or the sample. */
 export function restore(): Work {
   const text = loadText(KEY);
-  if (text === null) return workOn(SAMPLE);
+  const [sample] = EXAMPLES;
+  if (text === null) return workOn(sample.economy, sample.small);
   const project = savedProject(text);
   const opened = project && forEconomy({ ok: true, project });
   if (opened?.ok) return opened.work;
   saveText(UNREADABLE_KEY, text);
-  return workOn(SAMPLE);
+  return workOn(sample.economy, sample.small);
 }
 
 /** Returns whether it was saved. The other tools save the same way, so they can read it. */
@@ -112,5 +118,5 @@ export function isExample(work: Work): boolean {
     return opened.ok ? toText(opened.work) : '';
   };
   const text = same(work);
-  return EXAMPLES.some(({ economy }) => same(workOn(economy)) === text);
+  return EXAMPLES.some(({ economy, small }) => same(workOn(economy, small)) === text);
 }

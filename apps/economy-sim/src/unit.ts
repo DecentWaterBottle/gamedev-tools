@@ -30,6 +30,16 @@ export function unitOf({ game }: Economy) {
     /** For when there's hardly any room. */
     short: (hours: number) =>
       !on ? `${number(hours)}h` : many.length > 5 ? number(hours / size) : text(hours),
+    /** A wait that can be short, such as "20 minutes" or "0.5 raids". */
+    wait: (hours: number) => {
+      const minutes = Math.max(1, Math.round(hours * 60));
+      if (!on && minutes < 60) return `${String(minutes)} ${minutes === 1 ? 'minute' : 'minutes'}`;
+      const count = Math.round((hours / size) * 10) / 10;
+      if (count === 0) return `Under 0.1 ${many}`;
+      return `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;
+    },
+    /** What short waits are typed in, and how many hours are in one. */
+    waits: on ? { size, many } : { size: 1 / 60, many: 'minutes' },
     /** How many hours are in it, and back. */
     show: (hours: number) => tidy(hours / size),
     hours: (count: number) => count * size,

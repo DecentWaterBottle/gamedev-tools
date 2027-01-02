@@ -1,11 +1,4 @@
-import {
-  Button,
-  ColorKey,
-  nextSeriesSlot,
-  seriesColor,
-  NumberInput,
-  TextInput,
-} from '@gamedev-tools/ui';
+import { Button, nextSeriesSlot, NumberInput, TextInput } from '@gamedev-tools/ui';
 import { RemoveButton } from './More.tsx';
 import { MOST_TYPES, type Economy, type PlayerType } from './economy.ts';
 
@@ -21,7 +14,6 @@ export function Types({ economy, onChange }: TypesProps) {
   return (
     <>
       <div className="row type head" aria-hidden="true">
-        <span />
         <span>Name</span>
         <span>Earns %</span>
         <span>Spends %</span>
@@ -30,7 +22,6 @@ export function Types({ economy, onChange }: TypesProps) {
         return (
           <div className="item" key={type.id}>
             <div className="row type">
-              <ColorKey color={seriesColor(type.color)} />
               <TextInput
                 className="ui-input name"
                 label="Name"

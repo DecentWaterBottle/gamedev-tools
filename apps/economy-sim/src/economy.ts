@@ -1,5 +1,5 @@
 /** The longest anything is worked out for. */
-export const MOST_HOURS = 200;
+export const MOST_HOURS = 2000;
 export const MOST_MONEY = 1_000_000_000;
 export const MOST_TYPES = 6;
 export const GAME_MINUTES = { min: 5, max: 600 };
@@ -194,6 +194,8 @@ function play(
     run.money.push(money);
     run.earned.push(earned);
     run.reserve.push(reserve);
+    // With random luck, only when things were bought matters
+    if (random && run.bought.length === goals.length) break;
   }
   return run;
 }
@@ -215,7 +217,7 @@ export function hourlyAt(economy: Economy, type: PlayerType, run: Run, one: Flow
   return one.share ? size / stepOf(economy) : size * scale * one.times;
 }
 
-const PLAYERS = 300;
+const MOST_PLAYERS = 300;
 
 /** For each goal, the hours by which a lucky and an unlucky player have it. */
 export type Luck = readonly { lucky: number | null; unlucky: number | null }[];
@@ -229,12 +231,14 @@ export function playMany(economy: Economy, type: PlayerType, hours: number): Luc
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  const runs = Array.from({ length: PLAYERS }, () => play(economy, type, random, hours));
+  // Fewer when it's long, so it never holds up the page
+  const players = Math.min(MOST_PLAYERS, Math.max(5, Math.floor(6000 / Math.max(1, hours))) * 10);
+  const runs = Array.from({ length: players }, () => play(economy, type, random, hours));
   const hour = (step: number | undefined) =>
     step === undefined || step === Infinity ? null : hoursAt(economy, step);
   return economy.goals.map((_, i) => {
     const when = runs.map(({ bought }) => bought[i] ?? Infinity).sort((a, b) => a - b);
-    return { lucky: hour(when[PLAYERS * 0.1]), unlucky: hour(when[PLAYERS * 0.9]) };
+    return { lucky: hour(when[players * 0.1]), unlucky: hour(when[players * 0.9]) };
   });
 }
 

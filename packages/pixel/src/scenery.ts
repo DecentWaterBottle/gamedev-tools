@@ -61,6 +61,9 @@ interface SceneryOptions {
   /** Where the sun is, from 0 (left or top) to 1. */
   sunAt?: number;
   sunHeight?: number;
+  /** Extra hills to the right, in pixels, for scenes that scroll along. */
+  farRoom?: number;
+  nearRoom?: number;
 }
 
 /** A number from 0 to 1 that looks random but is always the same for the same `i`. */
@@ -71,7 +74,7 @@ export function paintScenery(
   width: number,
   horizon: number,
   theme: Theme,
-  { scale = 1, sunAt = 0.82, sunHeight = 0.62 }: SceneryOptions = {},
+  { scale = 1, sunAt = 0.82, sunHeight = 0.62, farRoom = 0, nearRoom = 0 }: SceneryOptions = {},
 ): Scenery {
   const colors = PALETTES[theme];
   const wide = width + SLIDE * 2;
@@ -106,18 +109,20 @@ export function paintScenery(
     }
   });
 
-  const far = layer(wide, horizon, (rect) => {
-    for (let x = 0; x < wide; x++) {
+  const farWide = wide + farRoom;
+  const far = layer(farWide, horizon, (rect) => {
+    for (let x = 0; x < farWide; x++) {
       const waves = Math.sin(x / 31) * 9 + Math.sin(x / 13 + 2) * 4 + Math.sin(x / 71) * 8;
       const height = (24 + waves) * scale;
       rect(x, horizon - height, 1, height, colors.far);
     }
   });
 
-  const near = layer(wide, horizon, (rect) => {
+  const nearWide = wide + nearRoom;
+  const near = layer(nearWide, horizon, (rect) => {
     const heightAt = (x: number) => (10 + Math.sin(x / 23 + 1) * 5 + Math.sin(x / 47) * 5) * scale;
-    for (let x = 0; x < wide; x++) rect(x, horizon - heightAt(x), 1, heightAt(x), colors.near);
-    for (let x = 4; x < wide; x += 5 + ((x * 7) % 11)) {
+    for (let x = 0; x < nearWide; x++) rect(x, horizon - heightAt(x), 1, heightAt(x), colors.near);
+    for (let x = 4; x < nearWide; x += 5 + ((x * 7) % 11)) {
       const size = 7 + ((x * 5) % 7);
       const base = horizon - heightAt(x) + 2;
       for (let row = 0; row < size; row++) {

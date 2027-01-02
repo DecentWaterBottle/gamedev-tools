@@ -1,6 +1,7 @@
 import {
   createProject,
   ItemId,
+  withoutItem,
   type Economy as SavedEconomy,
   type EconomyFlow,
   type Item,
@@ -8,8 +9,17 @@ import {
 } from '@gamedev-tools/format';
 import { iconOf } from '@gamedev-tools/loot-tables/loot';
 import { SERIES_NAMES, SERIES_SLOTS } from '@gamedev-tools/ui';
-import { newGoal, type Economy, type Flow, type Goal, type PlayerType } from './economy.ts';
-import { BLANK } from './examples.ts';
+import {
+  newGoal,
+  withoutGoal,
+  type Economy,
+  type Flow,
+  type Goal,
+  type PlayerType,
+  type Run,
+} from './economy.ts';
+import { BLANK, type Small } from './examples.ts';
+import type { Line } from './priceList.ts';
 
 /** An economy, and the project it belongs to with everything the other tools know. */
 export interface Work {
@@ -17,9 +27,12 @@ export interface Work {
   project: Project;
 }
 
-export const workOn = (economy: Economy): Work => ({
+export const workOn = (economy: Economy, small: readonly Small[] = []): Work => ({
   economy,
-  project: createProject(economy.name),
+  project: {
+    ...createProject(economy.name),
+    items: small.map((item) => ({ ...item, id: ItemId.parse(item.id) })),
+  },
 });
 
 const flowFrom = ({ icon = 'coins', afterItemId, ...flow }: EconomyFlow): Flow => ({
@@ -135,5 +148,76 @@ export function addItem({ economy, project }: Work, item: Item, from: Project): 
     project: known
       ? project
       : { ...project, items: [...project.items, item], ...(damageModel && { damageModel }) },
+  };
+}
+
+/** What's in the price list: every item players don't save up for. */
+export const listed = (work: Work): Item[] => itemsToAdd(work, work.project);
+
+/** Adds many items at once, with everything other tools know about them. */
+export function bringIn({ economy, project }: Work, items: readonly Item[], from: Project): Work {
+  const damageModel = project.damageModel ?? from.damageModel;
+  return {
+    economy,
+    project: {
+      ...project,
+      items: [...project.items, ...items],
+      ...(damageModel && { damageModel }),
+    },
+  };
+}
+
+export const newItem = (name = 'New item', price?: number): Item => ({
+  id: ItemId.parse(crypto.randomUUID()),
+  name,
+  ...(price !== undefined && { price }),
+});
+
+export function changeItems(
+  { economy, project }: Work,
+  ids: ReadonlySet<string>,
+  change: (item: Item) => Partial<Item>,
+): Work {
+  const items = project.items.map((item) =>
+    ids.has(item.id) ? { ...item, ...change(item) } : item,
+  );
+  return { economy, project: { ...project, items } };
+}
+
+/** Deletes items from the price list, and from any loot tables they're in. */
+export const dropItems = ({ economy, project }: Work, ids: ReadonlySet<string>): Work => ({
+  economy,
+  project: [...ids].reduce(withoutItem, project),
+});
+
+/** Moves things players save up for into the price list. */
+export function stopSaving(work: Work, run: Run, ids: ReadonlySet<string>): Work {
+  return {
+    economy: [...ids].reduce((economy, id) => withoutGoal(economy, run, id), work.economy),
+    // With the names and prices they have now
+    project: { ...work.project, items: projectOf(work).items },
+  };
+}
+
+/** Sets the prices of items with these names, and adds the ones that are new. */
+export function withLines(work: Work, lines: readonly Line[]): Work {
+  const prices = new Map(lines.map(({ name, price }) => [name.toLowerCase(), price]));
+  const priced = <T extends { name: string }>(one: T) => {
+    const price = prices.get(one.name.toLowerCase());
+    return price === undefined || price === null ? one : { ...one, price };
+  };
+  const { economy, project } = work;
+  const have = new Set([...economy.goals, ...listed(work)].map(({ name }) => name.toLowerCase()));
+  return {
+    economy: { ...economy, goals: economy.goals.map(priced) },
+    project: {
+      ...project,
+      items: [
+        ...project.items.map(priced),
+        ...lines
+          .filter(({ name }) => !have.has(name.toLowerCase()))
+          .map(({ name, price }) => newItem(name, price ?? undefined)),
+      ],
+    },
   };
 }

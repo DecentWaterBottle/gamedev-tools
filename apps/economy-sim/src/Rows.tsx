@@ -161,7 +161,7 @@ export function Rows({
             onChange([...flows, newFlow({ name: 'New', icon: 'coins', amount: 100, times: 1 })]);
           }}
         >
-          Add
+          {shares ? 'Add something they spend on' : 'Add a way to earn'}
         </Button>
       </div>
     </section>

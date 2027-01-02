@@ -1,14 +1,14 @@
 import { Button, Dialog } from '@gamedev-tools/ui';
 import { useState } from 'react';
-import type { Economy } from './economy.ts';
 import { EXAMPLES } from './examples.ts';
+import { workOn, type Work } from './project.ts';
 import { ItemIcon } from './Icon.tsx';
 
 interface ExamplesProps {
   open: boolean;
   /** Whether choosing one would lose something. */
   changed: boolean;
-  onPick: (economy: Economy) => void;
+  onPick: (work: Work) => void;
   onClose: () => void;
 }
 
@@ -18,20 +18,27 @@ export function Examples({ open, changed, onPick, onClose }: ExamplesProps) {
     setWanted(null);
     onClose();
   };
-  const pick = (economy: Economy) => {
-    onPick(economy);
+  const pick = ({ economy, small }: (typeof EXAMPLES)[number]) => {
+    onPick(workOn(economy, small));
     close();
   };
   return (
-    <Dialog title={wanted ? 'Replace your changes?' : 'Start from'} open={open} onClose={close}>
+    <Dialog
+      title={wanted ? 'Replace your changes?' : 'Which game would you like to start from?'}
+      open={open}
+      onClose={close}
+    >
       {wanted ? (
         <>
-          <p>Everything you’ve set up here will be lost.</p>
+          <p>
+            Opening this example replaces everything you’ve set up here. If you change your mind,
+            you can get it back with Undo.
+          </p>
           <div className="add">
             <Button
               primary
               onClick={() => {
-                pick(wanted.economy);
+                pick(wanted);
               }}
             >
               Replace
@@ -46,7 +53,7 @@ export function Examples({ open, changed, onPick, onClose }: ExamplesProps) {
               key={one.label}
               onClick={() => {
                 if (changed) setWanted(one);
-                else pick(one.economy);
+                else pick(one);
               }}
             >
               <i className="chip">

@@ -71,6 +71,13 @@ body {
   margin-top: 12px;
   font-variant-numeric: tabular-nums;
 }
+.speed {
+  flex: 0 1 200px;
+}
+.speed input {
+  display: block;
+  width: 100%;
+}
 .time > .ui-btn {
   width: 76px;
 }
@@ -100,7 +107,6 @@ body {
 .both {
   display: grid;
   gap: 36px;
-  margin-top: 28px;
 }
 .flows {
   min-width: 0;
@@ -230,40 +236,153 @@ span.handle {
   border-bottom: 1px solid var(--line);
 }
 .row.goal {
-  grid-template-columns: 20px 60px 200px 100px minmax(0, 1fr) 196px 36px 36px;
+  grid-template-columns: 20px 60px minmax(0, 1fr) 110px 190px 36px 36px;
+  gap: 0 10px;
+  padding: 8px 0 10px;
+}
+/* As wide as the road above, so each bar ends right under its shop */
+.row.goal :is(.track, .ticks) {
+  grid-area: 2 / 1 / auto / -1;
+}
+.row.goal .when {
+  grid-area: 1 / 5;
+}
+/* The hours come first, right under the road */
+.row.goal.head {
+  gap: 10px;
+  padding: 0;
+}
+.row.goal.head .ticks {
+  grid-row: 1;
+}
+.row.goal.head > span {
+  grid-row: 2;
 }
 .ticks,
 .track {
-  /* Half a handle at each end, like the slider itself */
-  --room: calc(100% - 28px);
-  position: relative;
+  --side: calc(var(--edge) * 1px);
+  --room: calc(100% - 2 * var(--side));
   height: 44px;
+  min-width: 0;
+  /* Only sideways, because the lines join up between rows */
+  overflow-x: clip;
 }
 .ticks {
   height: 20px;
 }
+.lane {
+  position: relative;
+  /* Not a percentage, because a list's own scroll bar would make it narrower than the road */
+  width: calc(var(--zoom) * var(--wide) * 1px);
+  height: 100%;
+  transform: translateX(calc(var(--shift, 0) * -100%));
+}
+.long :is(.track, .ticks) {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.timeline {
+  margin-top: 14px;
+}
+.timeline .road {
+  margin-top: 0;
+}
+.timeline .shop {
+  margin-top: 14px;
+}
+/* Under the chart, or at the bottom of the window until you get that far */
+.scroller {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin-top: -1px;
+  background: var(--ground);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.scroller button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.scroller svg {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.ui .bar {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 4px no-repeat;
+  appearance: none;
+  cursor: grab;
+}
+.ui .bar::-webkit-slider-thumb {
+  width: 72px;
+  height: 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ink);
+  appearance: none;
+}
+.ui .bar::-moz-range-track {
+  background: none;
+}
+.ui .bar::-moz-range-thumb {
+  width: 72px;
+  height: 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ink);
+}
+.ui .kept {
+  margin-top: 28px;
+  padding: 14px 16px;
+  background: var(--panel);
+  font-size: 18px;
+}
+.types {
+  margin-top: 12px;
+}
+.types .settings {
+  margin: 8px 0 24px;
+}
 .ticks span {
   position: absolute;
-  left: calc(14px + var(--at) * var(--room));
+  left: calc(var(--side) + var(--at) * var(--room));
   transform: translateX(-50%);
   white-space: nowrap;
 }
 .track i {
   position: absolute;
-  left: calc(14px + var(--from) * var(--room));
+  left: calc(var(--side) + var(--from) * var(--room));
   width: calc((var(--to) - var(--from)) * var(--room));
 }
-.track .rule {
-  width: 1px;
-  top: -10px;
-  bottom: -11px;
-  background: var(--line);
+.track .rules {
+  inset: 0 var(--side);
+  width: auto;
+  background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / calc(var(--gap) * 100%)
+    100%;
 }
 .track .now {
   z-index: 1;
   width: 2px;
-  top: -10px;
-  bottom: -11px;
+  top: 0;
+  bottom: 0;
   background: var(--ink);
 }
 .track .saving {
@@ -287,14 +406,15 @@ span.handle {
   width: 28px;
 }
 .key.saving {
+  background: var(--ink-muted);
   height: 14px;
   border-radius: 3px;
 }
 .ui .track input {
   position: absolute;
-  inset: 0;
+  inset: 0 calc(var(--side) - 14px);
   z-index: 2;
-  width: 100%;
+  width: calc(100% - 2 * var(--side) + 28px);
   height: 44px;
   margin: 0;
   background: none;
@@ -385,7 +505,7 @@ details summary {
   height: 100%;
 }
 .row.type {
-  grid-template-columns: 14px minmax(110px, 1fr) 92px 92px 36px;
+  grid-template-columns: minmax(110px, 1fr) 92px 92px 36px;
 }
 .extras {
   display: block;
@@ -506,25 +626,26 @@ details summary {
     grid-column: 2 / 4;
   }
   .row.type {
-    grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
   }
   .row.type .name {
-    grid-column: 2 / 4;
+    grid-column: 1 / 3;
+  }
+  .row.type .small:nth-of-type(1) {
+    grid-column: 1;
+  }
+  .row.type .remove {
+    grid-area: 1 / 3;
   }
   .details .ui-field {
     width: 100%;
   }
 }
-/* The timeline needs more room than the other rows before it fits beside the name */
-@container (width < 1020px) {
+@container (width < 760px) {
   .row.goal {
     grid-template-columns: 20px 60px minmax(0, 1fr) 100px 36px 36px;
     gap: 8px 10px;
     padding: 12px 0;
-  }
-  .row.goal .track,
-  .row.goal .ticks {
-    grid-area: 2 / 1 / auto / -1;
   }
   .row.goal .when {
     grid-area: 3 / 1 / auto / -1;
@@ -606,5 +727,177 @@ details summary {
   .count-in .ui-field {
     flex: 1;
     width: 0;
+  }
+}
+
+/* The price list */
+.rest {
+  color: var(--ink-muted);
+}
+.add .rest {
+  align-self: center;
+  margin-left: 8px;
+}
+.add.first {
+  margin-top: 0;
+}
+/* About six rows, so a long list doesn't push the rest of the page away */
+.goals.many {
+  max-height: min(660px, 75vh);
+  margin-inline: -4px;
+  padding-inline: 4px;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden auto;
+  /* Or the browser scrolls back when a row is dragged past another */
+  overflow-anchor: none;
+}
+.goals.many .item {
+  /* Rows out of sight aren't drawn, so hundreds stay smooth */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 108px;
+}
+.goals.many .head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--ground);
+}
+.finders {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 16px;
+  max-width: 1100px;
+  margin-top: 24px;
+}
+.finders > :only-child {
+  max-width: 220px;
+}
+.small-items summary {
+  padding: 16px 24px;
+  line-height: 1.3;
+  border-top: 4px solid var(--ink);
+  background: var(--panel);
+}
+.ui .about {
+  max-width: 75ch;
+  margin-bottom: 20px;
+}
+/* Without tick boxes */
+.ui .row.thing.few > :first-child {
+  display: none;
+}
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 28px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+.bulk.on {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin-inline: -12px;
+  padding: 10px 12px 12px;
+  background: var(--panel);
+}
+.bulk > label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 140px;
+  height: 44px;
+}
+.pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.pair .ui-field {
+  width: 160px;
+}
+.row.thing {
+  grid-template-columns: 20px 60px minmax(130px, 1fr) 120px minmax(150px, 1fr) 140px 36px;
+}
+.row.thing.few {
+  grid-template-columns: 60px minmax(130px, 1fr) 120px minmax(150px, 1fr) 140px 36px;
+}
+.row.thing.head {
+  margin-top: 10px;
+}
+.ui .row.thing.head span:is(:nth-child(3), :nth-child(4)) {
+  padding-left: 11px;
+}
+.ui .row.thing.head span:nth-child(2) {
+  padding-left: 0;
+}
+.pick {
+  display: grid;
+  place-items: center start;
+  height: 44px;
+}
+.ui .paste {
+  height: 180px;
+  margin-top: 14px;
+}
+.paste ~ .preview {
+  margin-top: 14px;
+}
+.preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.preview :is(th, td) {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.preview :is(th, td):last-child {
+  width: 110px;
+  text-align: right;
+}
+.preview th {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.preview p {
+  margin-top: 8px;
+}
+@container (width < 760px) {
+  .row.thing {
+    grid-template-columns: 20px 60px minmax(0, 1fr) minmax(0, 1fr) 36px;
+    gap: 8px 10px;
+    padding: 12px 0;
+  }
+  .row.thing.head {
+    display: none;
+  }
+  .row.thing .name {
+    grid-area: 1 / -4 / auto / -2;
+  }
+  .row.thing .remove {
+    grid-area: 1 / -2;
+  }
+  .row.thing > input[type='number'] {
+    grid-area: 2 / -4;
+  }
+  .row.thing > .ui-btn {
+    padding-inline: 4px;
+    white-space: nowrap;
+    grid-area: 2 / -3 / auto / -1;
+  }
+  .row.thing.few {
+    grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr) 36px;
+  }
+  .row.thing .when {
+    grid-area: 3 / -4 / auto / -1;
+  }
+  .bulk.on {
+    position: static;
+    gap: 8px 16px;
   }
 }

@@ -2,7 +2,7 @@ import { savedProject, type Item, type Project } from '@gamedev-tools/format';
 import { iconOf } from '@gamedev-tools/loot-tables/loot';
 import { loadText, watchStorage } from '@gamedev-tools/platform';
 import { Button, Dialog } from '@gamedev-tools/ui';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { ItemIcon } from './Icon.tsx';
 import { itemsToAdd, type Work } from './project.ts';
 
@@ -14,6 +14,8 @@ function useProjectOf(key: string) {
 
 export interface Source {
   label: string;
+  /** The other tool's name. */
+  tool: string | null;
   project: Project;
   items: Item[];
 }
@@ -24,14 +26,14 @@ export function useSources(work: Work): Source[] {
   const weaponLab = useProjectOf('weapon-lab');
   const seen = new Set<string>();
   return [
-    { label: 'In this project', project: work.project },
-    { label: 'From Loot Tables', project: lootTables },
-    { label: 'From Weapon Lab', project: weaponLab },
-  ].flatMap(({ label, project }) => {
+    { label: 'From your small items', tool: null, project: work.project },
+    { label: 'From Loot Tables', tool: 'Loot Tables', project: lootTables },
+    { label: 'From Weapon Lab', tool: 'Weapon Lab', project: weaponLab },
+  ].flatMap(({ label, tool, project }) => {
     if (!project) return [];
     const items = itemsToAdd(work, project).filter(({ id }) => !seen.has(id));
     for (const { id } of items) seen.add(id);
-    return items.length > 0 ? [{ label, project, items }] : [];
+    return items.length > 0 ? [{ label, tool, project, items }] : [];
   });
 }
 
@@ -43,9 +45,21 @@ interface AddItemProps {
   onClose: () => void;
 }
 
-export function AddItem({ open, sources, onNew, onAdd, onClose }: AddItemProps) {
+/** With more than this, they have to be searched for. */
+const SHOWN = 24;
+
+function Choices({ sources, onNew, onAdd, onClose }: Omit<AddItemProps, 'open'>) {
+  const [search, setSearch] = useState('');
+  const wanted = search.trim().toLowerCase();
+  const total = sources.reduce((sum, { items }) => sum + items.length, 0);
+  const found = sources
+    .map((source) => ({
+      ...source,
+      items: source.items.filter(({ name }) => name.toLowerCase().includes(wanted)),
+    }))
+    .filter(({ items }) => items.length > 0);
   return (
-    <Dialog title="Add an item" open={open} onClose={onClose}>
+    <>
       <Button
         primary
         onClick={() => {
@@ -55,11 +69,23 @@ export function AddItem({ open, sources, onNew, onAdd, onClose }: AddItemProps) 
       >
         New item
       </Button>
-      {sources.map(({ label, project, items }) => (
+      {total > SHOWN && (
+        <input
+          type="search"
+          className="ui-input search"
+          placeholder={`Search ${String(total)} items`}
+          aria-label="Search items"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+          }}
+        />
+      )}
+      {found.map(({ label, project, items }) => (
         <div key={label} role="group" aria-label={label}>
           <h3 className="ui-section">{label}</h3>
           <div className="icons">
-            {items.map((item) => (
+            {items.slice(0, SHOWN).map((item) => (
               <Button
                 key={item.id}
                 onClick={() => {
@@ -73,8 +99,20 @@ export function AddItem({ open, sources, onNew, onAdd, onClose }: AddItemProps) 
               </Button>
             ))}
           </div>
+          {items.length > SHOWN && (
+            <p className="rest">
+              There are {items.length - SHOWN} more, which you can find by searching.
+            </p>
+          )}
         </div>
       ))}
-    </Dialog>
+      {found.length === 0 && <p>We couldn’t find anything called that.</p>}
+    </>
   );
 }
+
+export const AddItem = ({ open, ...props }: AddItemProps) => (
+  <Dialog title="What will players save up for?" open={open} onClose={props.onClose}>
+    {open && <Choices {...props} />}
+  </Dialog>
+);
